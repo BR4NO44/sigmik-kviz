@@ -10,6 +10,8 @@ const LECTURES = {
   4: "PWM chopper, Trip-zone, Event-trigger",
   5: "AD prevodník",
   6: "Inkrementálne snímače a modul eQEP",
+  7: "Modul eCAP a sériová komunikácia SCI (UART)",
+  8: "Riadenie jednosmerného meniča v mostíkovom zapojení",
 };
 
 // zápočty: ktoré prednášky patria ku ktorému zápočtovému testu (zobrazujú sa len prednášky definované v LECTURES)
@@ -1848,3 +1850,252 @@ P(6, "Submoduly eQEP", "Priraďte submodul eQEP k jeho úlohe.", [
    Pridávaj sem, na koniec súboru (ID šablón závisí od poradia).
    ===================================================================== */
 CUR_SRC = "prezentacie";
+
+// ---- prednáška 7: modul eCAP ----
+S(7, "eCAP", "Na čo slúži modul Capture (eCAP)?", "na meranie dĺžky impulzu alebo doby zapnutia a vypnutia signálu", ["na generovanie komplementárnych signálov s bezpečnostnou medzerou", "na prevod analógového signálu na digitálny", "na komunikáciu s nadradeným zariadením po sériovej linke", "na ochranu výstupov PWM pri nadprúde"],
+  "eCAP je podobný ako capture unit v QEP – meria dĺžku impulzu alebo čas zapnutia a vypnutia signálu.");
+S(7, "eCAP", "Aká je typická aplikácia modulu eCAP?", "dekódovanie výstupu snímačov, kde je snímaná hodnota daná šírkou impulzu", ["riadenie jednosmerného meniča v mostíkovom zapojení", "kalibrácia AD prevodníka", "obsluha pamäte FLASH", "nastavenie PLL a systémových hodín"],
+  "Ak snímač kóduje meranú veličinu do šírky impulzu, eCAP túto šírku zmeria. Dá sa použiť aj na meranie rýchlosti pomocou Hallových sond.");
+S(7, "eCAP", "Koľko modulov eCAP má mikrokontrolér TMS320F2837xD?", "6", ["2", "3", "4", "12"],
+  "TMS320F2837xD má 6 modulov eCAP (a pre porovnanie 3 moduly eQEP a 12 modulov ePWM).");
+M(7, "eCAP", "Čo obsahuje jeden modul eCAP v TMS320F2837xD?",
+  ["32-bitový časovač", "4 registre pre uloženie časovej značky (CAP1 až CAP4)", "možnosť použitia ako asymetrická PWM", "deličku vstupného signálu"],
+  ["16-bitový časovač a 2 registre časovej značky", "dedikované vstupné piny CAP1 až CAP6", "dead-band submodul", "komparačné registre CMPA a CMPB"],
+  "Modul má 32-bitový časovač, štyri registre CAP1–CAP4, delič vstupu a dá sa použiť ako APWM. Dedikované piny nemá – vstup sa mapuje cez X-BAR.");
+S(7, "eCAP", "Ako sa privedie signál na vstup modulu eCAP, keď modul nemá dedikované piny?", "ľubovoľný pin sa mapuje cez systém X-BAR (INPUT7 až INPUT12)", ["vstup je pevne pripojený na GPIO0 až GPIO5", "cez DMA radič", "cez ADC kanál ADCINA0", "cez registre GPxDIR bez ďalšieho nastavovania"],
+  "eCAP nemá dedikované piny. Každý pin môže byť vstupom cez Input X-BAR (INPUT7–INPUT12), alebo výstupom cez Output X-BAR.");
+S(7, "eCAP", "Cez ktoré vstupy Input X-BAR sa v režime Capture mapuje vstup do modulu eCAP?", "INPUT7 až INPUT12", ["INPUT1 až INPUT6", "INPUT13 až INPUT18", "INPUT0 až INPUT3", "INPUT1 až INPUT12"],
+  "V capture móde sa vstup musí mapovať cez Input X-BAR na INPUT7 až INPUT12.");
+S(7, "eCAP", "Cez čo je vyvedený výstup modulu eCAP pracujúceho ako APWM?", "cez Output X-BAR", ["cez Input X-BAR", "priamo na dedikovaný pin EPWMxA", "cez Dead-band submodul", "cez registre PIE"],
+  "Výstup je mapovaný cez Output X-BAR, pretože modul eCAP nemá dedikované piny.");
+TF(7, "eCAP", "Modul eCAP umožňuje merať absolútny čas vstupného signálu aj rozdielový čas (delta).", true,
+  "Dva režimy merania: absolute time-stamp a delta operation (rozdiel medzi udalosťami).");
+TF(7, "eCAP", "Modul eCAP vie merať jednorazovo aj kontinuálne.", true,
+  "Meranie môže byť jednorazové (one-shot) alebo kontinuálne.");
+TF(7, "eCAP", "Pri eCAP sa nedá nastaviť, ktorá hrana vstupného signálu (nábežná alebo dobežná) sa má snímať.", false,
+  "Pre jednotlivé časové značky je možné nastaviť, ktorá hrana signálu sa bude snímať.");
+S(7, "eCAP", "Na čo slúži delička vstupného signálu v module eCAP?", "umožňuje merať čas pre uplynutie viacerého počtu impulzov", ["znižuje frekvenciu časovača eCAP", "zväčšuje rozlíšenie AD prevodníka", "oddeľuje vstup od rušenia kvalifikáciou na 6 vzoriek", "vytvára bezpečnostnú medzeru"],
+  "Delička upraví počet udalostí na vstupe (1/2 až 1/62), takže sa meria čas viacerých impulzov naraz.");
+S(7, "eCAP", "V akom rozsahu je možné upraviť udalosti na vstupe eCAP deličkou?", "od 1/2 do 1/62", ["od 1/1 do 1/8", "od 1/2 do 1/16", "od 1/4 do 1/128", "od 1/10 do 1/100"],
+  "V režime Capture je možné impulzy (udalosti) upraviť deličkou od 1/2 až do 1/62.");
+S(7, "eCAP", "Čo určuje režim merania času v eCAP – absolute time-stamp alebo delta operation?", "kedy sa reštartuje časovač eCAP", ["akú šírku slova má SCI", "aká je perióda PWM", "kedy sa spustí AD prevod", "aké napätie je na vstupe"],
+  "Voľba režimu = voľba, kedy sa časovač reštartuje: pri absolute time-stamp beží voľne, pri delta sa pri udalosti vynuluje.");
+S(7, "eCAP", "Aký je rozdiel medzi režimami absolute time-stamp a delta operation?", "absolute: časovač beží voľne a ukladá sa absolútny čas; delta: ukladá sa čas od predchádzajúcej udalosti", ["absolute meria len nábežnú hranu, delta len dobežnú", "absolute pracuje s 16-bitovým časovačom, delta s 32-bitovým", "delta sa používa len pre APWM, absolute len pre SCI", "rozdiel neexistuje, ide o iné pomenovanie"],
+  "Pri delta sa časovač pri každej udalosti reštartuje, takže v CAPx je priamo čas medzi udalosťami.");
+S(7, "eCAP", "Ako sa používajú registre CAP1 až CAP4, keď modul eCAP pracuje ako APWM?", "CAP1 = perióda, CAP2 = komparačná hodnota, CAP3 a CAP4 = tieňové registre k CAP1 a CAP2", ["CAP1 = komparačná hodnota, CAP2 = perióda, CAP3 a CAP4 sa nepoužívajú", "všetky štyri registre sú tieňové", "CAP1 až CAP4 uchovávajú štyri striedy", "CAP1 a CAP2 sú tieňové registre k CAP3 a CAP4"],
+  "V APWM móde: CAP1 perióda, CAP2 komparácia; CAP3/CAP4 sú tieňové (aktualizácia bez rušenia práve bežiacej periódy).");
+P(7, "eCAP", "Priraďte registre eCAP v móde APWM k ich úlohe.", [
+  ["CAP1", "perióda"], ["CAP2", "komparačná hodnota"], ["CAP3", "tieňový register k CAP1"], ["CAP4", "tieňový register k CAP2"]],
+  "V APWM móde sa CAP1/CAP2 používajú ako perióda a komparácia a CAP3/CAP4 ako ich tieňové registre.");
+TF(7, "eCAP", "Modul eCAP je možné použiť ako jednokanálovú asymetrickú PWM s 32-bitovou časovou základňou.", true,
+  "To je APWM mód modulu eCAP.");
+G(7, "eCAP", "num", () => {
+  const f = pick([100, 200]), n = R(2, 40) * 5000;
+  const kHz = round(f * 1000 / n, 3);
+  return { text: `Časovač eCAP beží na ${f} MHz. Pri meraní periódy signálu sa medzi dvoma nábežnými hranami (delta operation) nameralo ${fmt(n)} impulzov časovača. Aká je frekvencia signálu? Výsledok uveďte v kHz (zaokrúhlite na 3 desatinné miesta).`,
+    answer: kHz, tol: 0.01, unit: "kHz", alt: [],
+    expl: `T = ${fmt(n)} / ${f} MHz = ${round(n / f, 2)} µs, takže f = 1 / T = ${f} MHz / ${fmt(n)} ≈ ${kHz} kHz.` };
+});
+G(7, "eCAP", "num", () => {
+  const f = pick([100, 200]), n = R(2, 20) * 1000;
+  const us = round(n / f, 2);
+  return { text: `Časovač eCAP beží na ${f} MHz a meria v režime absolute time-stamp. Nábežná hrana bola zachytená s hodnotou CAP1 = 5 000, dobežná hrana s hodnotou CAP2 = ${fmt(5000 + n)}. Aká je šírka impulzu? Výsledok uveďte v µs.`,
+    answer: us, tol: 0.01, unit: "µs", alt: [],
+    expl: `Rozdiel = ${fmt(5000 + n)} − 5 000 = ${fmt(n)} impulzov, čas = ${fmt(n)} / ${f} MHz = ${us} µs.` };
+});
+G(7, "eCAP", "num", () => {
+  const per = R(4, 20) * 1000, on = Math.round(per * R(2, 8) / 10);
+  const duty = round(on / per * 100, 1);
+  return { text: `eCAP zachytil tri hrany za sebou: nábežnú (CAP1 = 1 000), dobežnú (CAP2 = ${fmt(1000 + on)}) a opäť nábežnú (CAP3 = ${fmt(1000 + per)}). Aká je strieda signálu? Výsledok uveďte v %.`,
+    answer: duty, tol: 0.1, unit: "%", alt: [],
+    expl: `Doba zapnutia = CAP2 − CAP1 = ${fmt(on)}, perióda = CAP3 − CAP1 = ${fmt(per)}, strieda = ${fmt(on)} / ${fmt(per)} = ${duty} %.` };
+});
+G(7, "eCAP", "num", () => {
+  const f = pick([100, 200]);
+  const s = round(2 ** 32 / (f * 1e6), 2);
+  return { text: `Za aký najdlhší čas pretečie 32-bitový časovač eCAP, ak beží na ${f} MHz? Výsledok uveďte v sekundách (zaokrúhlite na 2 desatinné miesta).`,
+    answer: s, tol: 0.02, unit: "s", alt: [],
+    expl: `2³² = 4 294 967 296 impulzov, pri ${f} MHz to je 4 294 967 296 / ${f}·10⁶ ≈ ${s} s.` };
+});
+
+// ---- prednáška 7: sériová komunikácia SCI (UART) ----
+S(7, "SCI", "Aký je rozdiel medzi sériovou a paralelnou komunikáciou?", "sériová posiela dáta po jednotlivých bitoch za sebou, paralelná viac bitov súčasne cez viac vodičov", ["sériová je vždy rýchlejšia ako paralelná", "paralelná používa jediný vodič a hodinový signál", "sériová využíva viac signálových vodičov súčasne", "sériová komunikácia nepoužíva GND"],
+  "Sériová = bit po bite, paralelná = viac bitov naraz po viacerých signálových vodičoch.");
+M(7, "SCI", "Ktoré komunikácie sú asynchrónne (neposielajú hodinový signál)?", ["UART (SCI)", "CAN"], ["SPI", "I2C"],
+  "Asynchrónne sú UART (SCI) a CAN – posielajú sa len dáta. SPI a I2C sú synchrónne – posiela sa aj hodinový signál.");
+S(7, "SCI", "Čo znamená skratka SCI a čomu prakticky zodpovedá?", "Serial Communication Interface, prakticky UART", ["Synchronous Clock Interface, prakticky SPI", "Signal Conversion Interface, prakticky ADC", "Serial Control Interrupt, prakticky PIE", "System Clock Input, prakticky PLL"],
+  "SCI je označenie pre Serial Communication Interface; prakticky ide o UART – Universal Asynchronous Receiver-Transmitter.");
+S(7, "SCI", "Koľko vodičov je minimálne potrebných pre komunikáciu SCI?", "3 (Rx, Tx, GND)", ["1", "2", "4", "8"],
+  "Fyzicky treba min. 3 vodiče: Rx (prijímač), Tx (vysielač) a GND.");
+P(7, "SCI", "Priraďte pojem SCI k jeho významu.", [
+  ["Rx", "prijímač (receiver)"], ["Tx", "vysielač (transmitter)"], ["START bit", "prechod z log. 1 na log. 0"], ["STOP bit", "úroveň log. 1"], ["TXRDY", "vysielací buffer je pripravený"], ["RXRDY", "prijímač má prijaté dáta"]],
+  "Začiatok rámca označuje START bit (1 → 0), koniec jeden alebo dva STOP bity (log. 1). Príznaky TXRDY/RXRDY signalizujú pripravenosť vysielača/prijímača.");
+S(7, "SCI", "Prečo je SCI asynchrónna komunikácia?", "lebo hodinový signál sa neprenáša – každé zariadenie si vytvára vlastný a tieto hodiny nie sú synchronizované", ["lebo dáta sa prenášajú vždy len jedným smerom", "lebo používa viac ako dva STOP bity", "lebo je pomalšia ako SPI", "lebo komunikuje len s jedným zariadením"],
+  "Súčasťou prenášaných signálov nie je hodinový signál, preto je potrebné nastaviť rovnaký baudrate na oboch stranách.");
+S(7, "SCI", "Čím je v SCI vyznačený začiatok komunikácie (rámca)?", "START bitom – prechodom z log. 1 na log. 0", ["STOP bitom – prechodom z log. 0 na log. 1", "hodinovým impulzom", "paritným bitom", "pauzou dlhšou ako 10 bitov"],
+  "Kľudová úroveň linky je log. 1, začiatok znaku je START bit (log. 0).");
+S(7, "SCI", "Čím je v SCI vyznačený koniec rámca?", "jedným alebo dvoma STOP bitmi (úroveň log. 1)", ["START bitom", "bitom parity", "prechodom na log. 0 po dobu 10 bitov", "signálom EPWMxSYNC"],
+  "Koniec komunikácie značí STOP bit (môžu byť aj dva), úroveň log. 1.");
+S(7, "SCI", "Čo je baudrate?", "počet prenesených baudov (bitov vrátane organizačných) za sekundu", ["počet prenesených užitočných bajtov za sekundu", "frekvencia hodín LSPCLK", "doba trvania jedného rámca", "počet STOP bitov v rámci"],
+  "„Baud“ je každý bit, aj organizačný (START, STOP, parita). Rýchlosť prenosu užitočných bitov je preto menšia ako baudrate.");
+TF(7, "SCI", "Výsledná prenosová rýchlosť z pohľadu užitočných bitov je menšia ako baudrate.", true,
+  "Do baudrate sa počítajú aj organizačné bity (START, STOP, parita), ktoré neprenášajú užitočné dáta.");
+TF(7, "SCI", "Pri SCI stačí nastaviť baudrate len na vysielači, prijímač sa prispôsobí sám.", false,
+  "Hodiny sa neprenášajú, preto je potrebné nastaviť baudrate na každom zariadení osobitne (okrem prípadu automatickej detekcie baud-rate).");
+S(7, "SCI", "Ktorý bit komunikačného rámca SCI sa vysiela ako prvý spomedzi dátových bitov?", "LSB – najmenej významný bit (2⁰)", ["MSB – najvýznamnejší bit (2⁷)", "paritný bit", "STOP bit", "vždy bit s hodnotou 1"],
+  "Dátové bity sa vysielajú od LSB (2⁰) po MSB (2⁷), za nimi môže nasledovať parita a STOP bity.");
+S(7, "SCI", "Čo je to bit parity v rámci SCI?", "bit na kontrolu správnosti prenosu (CRC-1)", ["bit začiatku komunikácie", "bit voľby smeru prenosu", "bit, ktorý určuje baudrate", "bit adresy zariadenia"],
+  "Parita je voliteľný kontrolný bit, ktorý umožňuje odhaliť jednoduchú chybu prenosu.");
+S(7, "SCI", "Ako sa v idle-line multiprocesorovej komunikácii SCI odlíši byte s adresou?", "prestávkou vo vysielaní (najmenej 10 bitov) pred ním", ["dodatočným bitom v rámci", "iným baudrate", "dvoma STOP bitmi", "parita je vždy nastavená na 1"],
+  "Byte s adresou nie je označený dodatočným bitom, ale prestávkou (idle) pred ním v dĺžke min. 10 bitov.");
+S(7, "SCI", "Kedy sa oplatí multiprocesorová komunikácia s ADDRESS bit?", "pre krátke správy (do 10–12 bajtov)", ["pre správy dlhšie ako 12 bajtov", "len pre dve zariadenia", "len pri vypnutej parite", "nikdy, je pomalšia než idle-line vždy"],
+  "Pri krátkych správach je 1 bit navyše v každom rámci stále rýchlejší ako idle-line. Idle-line je vhodnejšia pre správy dlhšie ako 12 bajtov.");
+S(7, "SCI", "Ako sa rieši kolízia vysielania, keď je na zbernici viac ako 2 zariadenia?", "jedno nadradené zariadenie ako jediné vysiela požiadavku a čaká sa na odpoveď osloveného", ["všetky zariadenia vysielajú naraz", "zariadenia sa striedajú podľa hodinového signálu", "kolízie sa nikdy nevyskytujú", "zvýši sa baudrate"],
+  "Jedno z najjednoduchších riešení je určiť master zariadenie. Odporúča sa aj potvrdzovanie správ (hand-shaking).");
+S(7, "SCI", "Čo je hand-shaking pri sériovej komunikácii?", "potvrdzovanie si správ komunikujúcimi zariadeniami", ["synchronizácia hodinových signálov", "výber baudrate", "kontrola parity", "automatická detekcia dĺžky slova"],
+  "Hand-shaking znamená, že si zariadenia navzájom potvrdzujú prijatie správy.");
+M(7, "SCI", "Aké možnosti má SCI v TMS320F2837xD?", ["nastaviteľná dĺžka slova 1 až 8 bitov", "voliteľná parita", "1 alebo 2 STOP bity", "16-bajtový FIFO zásobník"],
+  ["dĺžka slova 16 až 32 bitov", "pevne zapnutá parita", "iba jeden STOP bit", "FIFO s kapacitou 1 kB"],
+  "Až 4 moduly SCI s nastaviteľnou dĺžkou slova (1–8 bitov), voliteľnou paritou, 1 alebo 2 STOP bitmi, 16-bajtovým FIFO a automatickou detekciou baud-rate.");
+S(7, "SCI", "Koľko modulov SCI má mikrokontrolér TMS320F2837xD?", "až 4", ["1", "2", "6", "12"],
+  "K dispozícii sú až 4 moduly SCI (UART), pre porovnanie 3× SPI a 2× CAN.");
+S(7, "SCI", "Aká je veľkosť FIFO zásobníka SCI v TMS320F2837xD?", "16 bajtov", ["2 bajty", "4 bajty", "256 bajtov", "1 kB"],
+  "SCI má 16-bajtový FIFO zásobník.");
+S(7, "SCI", "Ktoré nastavenia sú potrebné pre úspešnú komunikáciu cez SCI?", "rovnaký baudrate a rovnaký komunikačný rámec (dĺžka znaku, parita, počet STOP bitov) na oboch stranách", ["len rovnaký baudrate", "len rovnaká parita", "rovnaká frekvencia procesora v oboch zariadeniach", "synchronizácia hodinového signálu dvoma vodičmi"],
+  "Treba nastaviť baudrate a komunikačný rámec: dĺžku znaku (max. 8 bitov), paritu a počet STOP bitov.");
+S(7, "SCI", "Ako sa vypočíta hodnota BRR pre nastavenie baudrate v SCI?", "BRR = LSPCLK / (baudrate · 8) − 1", ["BRR = SYSCLK · baudrate / 8", "BRR = LSPCLK / baudrate + 8", "BRR = (LSPCLK − 1) / (baudrate · 8)", "BRR = baudrate / (LSPCLK · 8) − 1"],
+  "Podľa prednášky: BRR = LSPCLK / (SCI Asynchronous Baud · 8) − 1.");
+S(7, "SCI", "Do ktorých registrov sa zapisuje hodnota BRR?", "do SCIHBAUD (horný bajt) a SCILBAUD (dolný bajt)", ["do SCITXBUF a SCIRXBUF", "do SCICCR a SCICTL1", "do CPUTIMER a TPR", "do GPxDIR a GPxPUD"],
+  "BRR = (SCIHBAUD << 8) + SCILBAUD – hodnota sa zapíše do dvoch 8-bitových registrov.");
+G(7, "SCI", "num", () => {
+  let lsp, baud, x;
+  do { lsp = pick([50, 100]); baud = pick([9600, 19200, 38400, 57600, 115200]); x = lsp * 1e6 / (baud * 8) - 1; } while (Math.abs((x % 1) - 0.5) < 0.06);
+  const brr = Math.round(x);
+  return { text: `LSPCLK = ${lsp} MHz. Akú hodnotu BRR zapíšete do SCI pre baudrate ${fmt(baud)} Bd? Použite vzťah BRR = LSPCLK / (baudrate · 8) − 1 a výsledok zaokrúhlite na celé číslo.`,
+    answer: brr, tol: 0, unit: "", alt: [],
+    expl: `BRR = ${lsp}·10⁶ / (${fmt(baud)} · 8) − 1 = ${round(x + 1, 3)} − 1 = ${round(x, 3)} ≈ ${brr}.` };
+});
+G(7, "SCI", "num", () => {
+  const brr = R(100, 3000), hi = Math.random() < 0.5;
+  return { text: `Hodnota BRR je ${brr}. Akú hodnotu treba zapísať do registra ${hi ? "SCIHBAUD (horný bajt)" : "SCILBAUD (dolný bajt)"}? Platí BRR = (SCIHBAUD << 8) + SCILBAUD.`,
+    answer: hi ? brr >> 8 : brr & 255, tol: 0, unit: "", alt: [],
+    expl: `${brr} = ${brr >> 8}·256 + ${brr & 255}, takže SCIHBAUD = ${brr >> 8} a SCILBAUD = ${brr & 255}.` };
+});
+G(7, "SCI", "num", () => {
+  const baud = pick([9600, 19200, 38400, 115200]), data = pick([7, 8]), par = pick([0, 1]), stop = pick([1, 2]);
+  const bits = 1 + data + par + stop, ms = round(bits / baud * 1000, 3);
+  return { text: `SCI má nastavené: baudrate ${fmt(baud)} Bd, ${data} dátových bitov, ${par ? "s paritou" : "bez parity"}, ${stop} STOP bit${stop === 1 ? "" : "y"} (a jeden START bit). Ako dlho trvá prenos jedného znaku? Výsledok uveďte v ms (zaokrúhlite na 3 desatinné miesta).`,
+    answer: ms, tol: 0.002, unit: "ms", alt: [],
+    expl: `Rámec má 1 + ${data} + ${par} + ${stop} = ${bits} bitov. Čas = ${bits} / ${fmt(baud)} Bd = ${ms} ms.` };
+});
+G(7, "SCI", "num", () => {
+  const baud = pick([9600, 19200, 115200]), data = 8, par = pick([0, 1]), stop = pick([1, 2]);
+  const bits = 1 + data + par + stop, rate = Math.round(baud * data / bits);
+  return { text: `SCI pracuje s ${fmt(baud)} Bd, rámcom: 1 START bit, ${data} dátových bitov, ${par ? "1 bit parity" : "bez parity"}, ${stop} STOP bit${stop === 1 ? "" : "y"}. Aká je prenosová rýchlosť užitočných dát? Výsledok uveďte v bit/s (zaokrúhlite na celé číslo).`,
+    answer: rate, tol: 1, unit: "bit/s", alt: [],
+    expl: `Rámec má ${bits} bitov, z toho ${data} užitočných: ${fmt(baud)} · ${data} / ${bits} ≈ ${fmt(rate)} bit/s (menej ako baudrate).` };
+});
+S(7, "SCI", "Aký príznak sa kontroluje pred odoslaním ďalších dát, aby sa zabezpečilo, že predchádzajúce dáta už boli odoslané?", "TXRDY – transmitter buffer ready", ["RXRDY – receiver ready", "TXDT – transmit data", "SAR – receive data", "TBCLKSYNC"],
+  "Pred zápisom ďalších dát do vysielacieho bufferu sa kontroluje príznak TXRDY.");
+S(7, "SCI", "Ktorý príznak sa sleduje pri prijímaní dát v SCI?", "RXRDY – receiver ready", ["TXRDY", "TXDT", "BRR", "EALLOW"],
+  "RXRDY signalizuje, že prijímač má prijaté dáta, ktoré možno prečítať.");
+S(7, "SCI", "Ako sa javí SCI komunikácia emulovaná cez USB v dokovacej stanici v počítači?", "ako klasický sériový port (COM3, COM4, …)", ["ako USB disk", "ako sieťová karta", "ako zvuková karta", "ako tlačiareň"],
+  "V PC je potrebné nastaviť rýchlosť a formát komunikácie cez tento virtuálny port.");
+S(7, "SCI", "Ako sa odošle jeden znak ‚A‘ cez SCI?", "SCITXBUF.bit.TXDT = 'A';", ["SCIRXBUF.bit.SAR = 'A';", "SCIHBAUD = 'A';", "SCICTL1.bit.TXENA = 'A';", "SCITXBUF = TXRDY;"],
+  "Znak sa zapíše do bitového poľa TXDT registra SCITXBUF.");
+S(7, "SCI", "Čo sa stane, keď do SCITXBUF.bit.TXDT zapíšete číslo väčšie ako 0xFF?", "dáta sa automaticky orežú na spodných 8 bitov", ["vyvolá sa chyba prerušenia", "odošlú sa dva rámce", "zápis sa ignoruje", "číslo sa automaticky rozdelí na dva bajty"],
+  "TXDT je 8-bitové pole, takže odoslaná je len spodná časť čísla.");
+O(7, "SCI", "Zoraďte kroky odoslania 16-bitového čísla Data cez SCI (podľa jednoduchého príkladu z prednášky).",
+  ["odošli horný bajt: SCITXBUF.bit.TXDT = Data >> 8;", "počkaj na príznak TXRDY: while (!TXRDY) {}", "odošli dolný bajt: SCITXBUF.bit.TXDT = Data;"],
+  "Najprv sa odošle horný bajt (Data >> 8), potom sa čaká na TXRDY (pozor na zaseknutie) a nakoniec sa pošle dolný bajt.");
+O(7, "SCI", "Zoraďte kroky prijatia 16-bitového čísla Data cez SCI (podľa jednoduchého príkladu z prednášky).",
+  ["prečítaj horný bajt: Data = SCIRXBUF.bit.SAR << 8;", "počkaj na príznak RXRDY: while (!RXRDY) {}", "prečítaj dolný bajt a pripočítaj: Data += SCIRXBUF.bit.SAR;"],
+  "Prijímač najprv uloží horný bajt posunutý o 8 bitov, počká na ďalší bajt (RXRDY) a ten pripočíta ako dolný bajt.");
+TF(7, "SCI", "Cyklus <code>while (!TXRDY) {}</code> môže pri poruche komunikácie zaseknúť program.", true,
+  "Prednáška upozorňuje: „pozor, možnosť zaseknutia“ – bezpodmienečné čakanie bez časového limitu je riziko.");
+S(7, "SCI", "Prečo je problematické poslať cez SCI reálne číslo (float) priamo?", "lebo rozdielne platformy ho interpretujú rozdielne (poradie bajtov nie je definované)", ["lebo SCI vie prenášať len znaky", "lebo FIFO má len 2 bajty", "lebo reálne čísla nemajú sign bit", "lebo parita sa pri float nedá použiť"],
+  "Štandard IEEE 754 nemá definované poradie bajtov v pamäti – rovnaký binárny zápis nemusí byť čitateľný pre obe strany.");
+S(7, "SCI", "Aké riešenie na prenos reálneho čísla cez SCI odporúča prednáška?", "poslať ho ako celé číslo, napr. s presnosťou na 2 miesta: Data = RealneCislo*100, a po prijatí predeliť", ["poslať ho ako text znakov bez konverzie", "zapnúť paritu", "zvýšiť baudrate", "použiť viac STOP bitov"],
+  "Číslo sa vynásobí (napr. 100) a pošle ako celé; na prijímacej strane sa predelí. Alternatívne IEEE 754 so správnym poskladaním bajtov.");
+TF(7, "SCI", "F2837xD implementuje štandard IEEE 754 pre reálne čísla.", true,
+  "Štandard je implementovaný, ale nedefinuje poradie bajtov v pamäti, preto môže byť potrebné bajty pri prenose preskladať.");
+N(7, "SCI", "Reálne číslo 3,14 chcete poslať cez SCI ako celé číslo s presnosťou na 2 desatinné miesta (Data = RealneCislo*100). Akú hodnotu Data odošlete?", 314, 0, "",
+  "3,14 · 100 = 314. Prijímač hodnotu predelí 100 a získa 3,14.");
+
+// ---- prednáška 8: riadenie jednosmerného meniča v mostíkovom zapojení ----
+S(8, "Mostík", "Aké spôsoby riadenia jednosmerného meniča v mostíkovom zapojení rozlišuje prednáška?", "bipolárne a unipolárne riadenie (s budičmi pre každý tranzistor alebo pre polomostíky)", ["synchrónne a asynchrónne riadenie", "jednokanálové a dvojkanálové riadenie", "analógové a číslicové riadenie", "riadenie s dead-band a bez dead-band"],
+  "Prednáška: bipolárne a unipolárne riadenie, každé buď s budičmi pre každý tranzistor, alebo s budičmi pre polomostíky.");
+S(8, "Bipolárne", "Aké napätie je na motore pri bipolárnom riadení mostíka?", "striedavo +V<sub>DC</sub> a −V<sub>DC</sub>", ["striedavo 0 a +V<sub>DC</sub>", "striedavo 0 a −V<sub>DC</sub>", "konštantne V<sub>DC</sub>", "striedavo +V<sub>DC</sub>/2 a −V<sub>DC</sub>/2"],
+  "Pri bipolárnom riadení sa obe vetvy mostíka spínajú naraz, takže napätie na motore prepína medzi +V<sub>DC</sub> a −V<sub>DC</sub>.");
+S(8, "Bipolárne", "Pri bipolárnom riadení s budičmi pre každý tranzistor má motor kladný smer otáčania. Aká je strieda PWM?", "väčšia ako 50 %", ["menšia ako 50 %", "presne 50 %", "presne 100 %", "strieda nemá vplyv na smer"],
+  "Pri striede > 50 % je priemerné napätie kladné (V = V<sub>DC</sub>(2d − 1) &gt; 0), motor sa otáča v kladnom smere.");
+S(8, "Bipolárne", "Pri bipolárnom riadení s budičmi pre každý tranzistor má motor záporný smer otáčania. Aká je strieda PWM?", "menšia ako 50 %", ["väčšia ako 50 %", "presne 50 %", "presne 0 %", "strieda nemá vplyv na smer"],
+  "Pri striede < 50 % je priemerné napätie záporné (V = V<sub>DC</sub>(2d − 1) &lt; 0), motor sa otáča v zápornom smere.");
+S(8, "Bipolárne", "Pri akej striede má motor pri bipolárnom riadení nulovú rýchlosť?", "50 %", ["0 %", "25 %", "75 %", "100 %"],
+  "Pri 50 % je priemerné napätie nulové, motor stojí. V tomto stave je však zvlnenie prúdu najväčšie.");
+S(8, "Bipolárne", "Kedy je pri bipolárnom riadení zvlnenie prúdu motorom najväčšie?", "keď má motor nulovú rýchlosť (strieda 50 %)", ["pri striede 100 %", "pri striede 0 %", "pri zápornom smere otáčania", "zvlnenie je vždy rovnaké"],
+  "Aj pri nulovej rýchlosti sa napätie neustále prepína medzi +V<sub>DC</sub> a −V<sub>DC</sub>, preto je zvlnenie prúdu maximálne.");
+TF(8, "Bipolárne", "Pri bipolárnom riadení stojaceho motora (strieda 50 %) je zvlnenie prúdu najmenšie.", false,
+  "Je to práve naopak – pri nulovej rýchlosti je zvlnenie prúdu najväčšie.");
+G(8, "Bipolárne", "num", () => {
+  const U = pick([24, 48, 60, 100, 120]), d = R(15, 90);
+  const u = round(U * (2 * d / 100 - 1), 2);
+  return { text: `Jednosmerný menič v mostíkovom zapojení je riadený bipolárne, V<sub>DC</sub> = ${U} V a strieda PWM je ${d} %. Aké je priemerné napätie na motore? Použite V = V<sub>DC</sub>·(2d − 1). Výsledok uveďte vo voltoch (záporné číslo znamená opačný smer otáčania).`,
+    answer: u, tol: 0.05, unit: "V", alt: [],
+    expl: `V = ${U}·(2·${d / 100} − 1) = ${U}·${round(2 * d / 100 - 1, 2)} = ${u} V.${u < 0 ? " Záporné napätie = záporný smer otáčania." : u === 0 ? " Nulové napätie = motor stojí." : ""}` };
+});
+G(8, "Bipolárne", "single", () => {
+  const d = pick([20, 35, 50, 65, 80]);
+  const ok = d > 50 ? "kladný smer otáčania" : d < 50 ? "záporný smer otáčania" : "motor stojí (nulová rýchlosť)";
+  const options = ["kladný smer otáčania", "záporný smer otáčania", "motor stojí (nulová rýchlosť)", "motor sa odpojí od napájania"];
+  const sh = shuffle(options);
+  return { text: `Mostík je riadený bipolárne a strieda PWM je ${d} %. Čo sa stane s motorom?`, options: sh, correct: sh.indexOf(ok),
+    expl: `Pri bipolárnom riadení rozhoduje o smere strieda: &gt; 50 % kladný smer, 50 % stojí, &lt; 50 % záporný smer. Tu d = ${d} %.` };
+});
+S(8, "Unipolárne", "Aké napätie je na motore pri unipolárnom riadení mostíka v kladnom smere otáčania?", "striedavo V<sub>DC</sub> a 0", ["striedavo +V<sub>DC</sub> a −V<sub>DC</sub>", "striedavo 0 a −V<sub>DC</sub>", "konštantne 0", "konštantne V<sub>DC</sub>"],
+  "Pri unipolárnom riadení sa spína len jedna vetva mostíka, takže napätie na motore je V<sub>DC</sub> alebo 0 (v zápornom smere 0 alebo −V<sub>DC</sub>).");
+S(8, "Unipolárne", "Aké napätie je na motore pri unipolárnom riadení mostíka v zápornom smere otáčania?", "striedavo 0 a −V<sub>DC</sub>", ["striedavo V<sub>DC</sub> a 0", "striedavo +V<sub>DC</sub> a −V<sub>DC</sub>", "konštantne −V<sub>DC</sub>", "konštantne 0"],
+  "V zápornom smere sa spína opačná vetva mostíka; napätie na motore je 0 alebo −V<sub>DC</sub>.");
+S(8, "Unipolárne", "Čo sa deje s druhou vetvou mostíka pri unipolárnom riadení (budiče pre každý tranzistor)?", "tranzistory druhej vetvy sú trvalo v pevnom stave (jeden zapnutý, druhý vypnutý), PWM spína len jedna vetva", ["obe vetvy spínajú s rovnakou striedou", "druhá vetva spína komplementárne s dead-band", "druhá vetva je odpojená od napájania", "druhá vetva spína dvojnásobnou frekvenciou"],
+  "Na priebehoch z prednášky má jedna dvojica signálov (napr. EPWM5A/B) konštantnú úroveň, a len druhá (EPWM4A/B) generuje PWM.");
+S(8, "Unipolárne", "Aký je rozdiel medzi bipolárnym a unipolárnym riadením mostíka?", "pri bipolárnom spínajú obe vetvy a napätie je ±V<sub>DC</sub>; pri unipolárnom spína jedna vetva a napätie je 0 alebo ±V<sub>DC</sub>", ["bipolárne má dve napájania, unipolárne jedno", "bipolárne sa používa len pre striedavé motory", "unipolárne nepoužíva PWM", "rozdiel je len v počte tranzistorov"],
+  "Bipolárne: obe vetvy PWM, napätie ±V<sub>DC</sub>. Unipolárne: jedna vetva PWM, druhá drží stav, napätie 0/±V<sub>DC</sub>.");
+G(8, "Unipolárne", "num", () => {
+  const U = pick([24, 48, 60, 100, 120]), d = R(10, 90);
+  const u = round(U * d / 100, 2);
+  return { text: `Mostík je riadený unipolárne v kladnom smere: napätie na motore je striedavo V<sub>DC</sub> = ${U} V (po dobu d) a 0 V. Strieda PWM je d = ${d} %. Aké je priemerné napätie na motore? Výsledok uveďte vo voltoch.`,
+    answer: u, tol: 0.05, unit: "V", alt: [],
+    expl: `Priemerné napätie = d · V<sub>DC</sub> = ${d / 100} · ${U} = ${u} V.` };
+});
+S(8, "Polomostíky", "Kto zabezpečuje bezpečnostnú medzeru (dead-time) pri riadení mostíka pomocou budičov pre polomostíky?", "budič", ["PWM generuje medzeru sám v Dead-band submodule", "motor", "AD prevodník", "Trip-zone submodul"],
+  "Pri budičoch pre polomostíky vysiela PWM komplementárne signály bez bezpečnostnej medzery a medzeru zabezpečuje budič.");
+TF(8, "Polomostíky", "Pri bipolárnom riadení s budičmi pre polomostíky vysiela PWM komplementárne signály bez bezpečnostnej medzery.", true,
+  "Bezpečnostnú medzeru v takom prípade zabezpečuje budič.");
+TF(8, "Polomostíky", "Pri unipolárnom riadení s budičmi pre polomostíky zabezpečuje bezpečnostnú medzeru budič.", true,
+  "Aj pri unipolárnom riadení s polomostíkovými budičmi je bezpečnostná medzera generovaná v budiči.");
+S(8, "Polomostíky", "Koľko PWM signálov na vetvu treba pri budiči pre polomostík, ak medzeru vytvára budič?", "jeden (budič z neho vytvorí komplementárny pár s medzerou)", ["štyri", "dva s ručne vloženým dead-band", "žiadny", "tri"],
+  "Budič pre polomostík dostane jeden signál z PWM (napr. EPWM4A) a sám vytvorí riadenie horného a dolného tranzistora s bezpečnostnou medzerou.");
+S(8, "Snímanie prúdu", "Kedy je vhodné spúšťať AD prevodník z PWM pri riadení prúdu motorom?", "pri dosiahnutí TOP alebo BOTTOM, alebo v oboch prípadoch", ["pri každom prerušení od eQEP", "len pri zhode s komparačnou hodnotou", "len pri zapnutí napájania", "náhodne počas periódy"],
+  "Vzorkovanie v TOP (TBCTR = TBPRD) alebo BOTTOM (TBCTR = 0) zachytí strednú hodnotu prúdu.");
+S(8, "Snímanie prúdu", "Akú hodnotu prúdu zachytíme, keď vzorkujeme v TOP alebo BOTTOM periódy PWM?", "„strednú hodnotu“ prúdu", ["maximálnu hodnotu prúdu", "minimálnu hodnotu prúdu", "okamžitú hodnotu pri spínaní tranzistora", "efektívnu hodnotu vypočítanú z viacerých periód"],
+  "V strede zapnutého/vypnutého stavu je prúd v trojuholníkovom zvlnení približne na svojej strednej hodnote.");
+S(8, "Snímanie prúdu", "Čo je možné využiť po ukončení AD prevodu pri riadení prúdu?", "prerušenie od AD prevodníka, v ktorom sa vykoná regulácia prúdu", ["prerušenie od časovača 2", "reset mikrokontroléra", "prepnutie PLL", "zastavenie PWM modulov"],
+  "Riadenie sa môže vykonávať priamo v ISR od AD prevodníka, ktorý sa spúšťa z PWM.");
+S(8, "Snímanie prúdu", "Čo umožní riadenie vykonávané v prerušení od AD prevodníka spúšťaného v TOP aj BOTTOM?", "zmeniť pomernú dobu zapnutia 2× za periódu PWM", ["zmeniť frekvenciu PWM 2× za periódu", "zvýšiť rozlíšenie AD prevodníka na dvojnásobok", "zmeniť smer otáčania 2× za periódu", "vypnúť dead-band submodul"],
+  "Pri trojuholníkovej základni sa AD prevod spustí dvakrát za periódu (TOP a BOTTOM), takže sa dá strieda aktualizovať 2× za periódu.");
+G(8, "Snímanie prúdu", "num", () => {
+  const f = pick([5, 10, 20]);
+  return { text: `PWM pracuje s frekvenciou ${f} kHz (trojuholníková základňa). AD prevodník je spúšťaný v TOP aj BOTTOM a regulácia prúdu beží v jeho prerušení. Koľkokrát za sekundu sa môže zmeniť strieda? Výsledok uveďte v kHz (počet zmien za sekundu / 1000).`,
+    answer: 2 * f, tol: 0, unit: "kHz", alt: [],
+    expl: `Za jednu periódu PWM sú dva spúšťacie momenty (TOP a BOTTOM), takže frekvencia riadenia je 2 · ${f} = ${2 * f} kHz.` };
+});
+M(8, "Snímanie prúdu", "Ktoré tvrdenia o snímaní prúdu motorom z prednášky platia?",
+  ["AD prevodník sa vhodne spúšťa od PWM v TOP alebo BOTTOM", "po prevode možno využiť prerušenie od AD prevodníka pre riadenie prúdu", "pri spúšťaní v TOP aj BOTTOM možno zmeniť striedu 2× za periódu"],
+  ["AD prevodník sa musí spúšťať softvérovo mimo PWM", "prúd sa vždy meria len pri zhode s CMPA", "riadenie prúdu sa nesmie robiť v prerušení"],
+  "Prednáška uvádza spúšťanie AD prevodníka z PWM v TOP/BOTTOM, riadenie v prerušení od ADC a dvojnásobnú aktualizáciu striedy pri oboch spúšťacích bodoch.");
+O(8, "Snímanie prúdu", "Zoraďte tok riadenia prúdu v mostíkovom meniči.",
+  ["PWM dosiahne TOP alebo BOTTOM a spustí AD prevod", "AD prevodník nasníma prúd (stredná hodnota)", "po skončení prevodu vznikne prerušenie od ADC", "v ISR sa vykoná regulácia prúdu a upraví sa strieda PWM"],
+  "Spúšťanie z PWM → prevod → prerušenie od ADC → regulácia prúdu a zmena striedy.");
+P(8, "Mostík", "Priraďte spôsob riadenia mostíka k jeho vlastnosti.", [
+  ["Bipolárne riadenie", "napätie na motore ±V<sub>DC</sub>"], ["Unipolárne riadenie", "napätie na motore 0 a V<sub>DC</sub> (alebo −V<sub>DC</sub>)"], ["Strieda 50 % (bipolárne)", "nulová rýchlosť, najväčšie zvlnenie prúdu"], ["Strieda > 50 % (bipolárne)", "kladný smer otáčania"], ["Strieda < 50 % (bipolárne)", "záporný smer otáčania"]],
+  "Bipolárne riadenie: rozhoduje strieda vzhľadom na 50 %. Unipolárne: spína sa jedna vetva, napätie je 0 alebo ±V<sub>DC</sub>.");

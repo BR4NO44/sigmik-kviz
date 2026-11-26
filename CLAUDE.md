@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Quiz generator (Slovak UI and content) for the course "Signálové mikrokontroléry" (TMS320F2837xD), lectures 1–6. User-facing text, questions and explanations are in Slovak; keep it that way. The source lecture PDFs are intentionally NOT in this repo (public GitHub repo `BR4NO44/sigmik-kviz`).
+Quiz generator (Slovak UI and content) for the course "Signálové mikrokontroléry" (TMS320F2837xD), lectures 1–8 (1. zápočet: 1–5, 2. zápočet: 6–8). User-facing text, questions and explanations are in Slovak; keep it that way. The source lecture PDFs are intentionally NOT in this repo (public GitHub repo `BR4NO44/sigmik-kviz`).
 
 ## Commands
 

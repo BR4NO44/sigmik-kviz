@@ -22,7 +22,7 @@ Webová aplikácia na precvičovanie učiva z predmetu **Signálové mikrokontro
 
 ## Funkcie
 
-- **Výber kapitol** zoskupený podľa zápočtov (1. zápočet: prednášky 1–5, 2. zápočet: prednášky 6 a ďalej, odlíšené farbou) a **počtu otázok** (5, 10, 15, 20, 30, 40 alebo všetky otázky jednej vybranej kapitoly).
+- **Výber kapitol** zoskupený podľa zápočtov (1. zápočet: prednášky 1–5, 2. zápočet: prednášky 6, 7 a 8, odlíšené farbou) a **počtu otázok** (5, 10, 15, 20, 30, 40 alebo všetky otázky jednej vybranej kapitoly).
 - **Zdroj otázok:** otázky z prezentácií sú zahrnuté vždy; prepínač *Kniha* (vpravo hore na stránkach Kapitoly aj Na precvičenie) ich rozšíri o otázky z učebnice (štandardne vypnuté, voľba sa pamätá).
 - **Dva režimy:** *Test* (vyhodnotenie až na konci, meria sa čas) a *Tréning* (po každej otázke ju možno skontrolovať a prečítať vysvetlenie).
 - **Typy otázok:** výber z ABCD, viac správnych odpovedí, pravda/nepravda, číselná odpoveď, doplňanie kódu cez rozbaľovacie polia (vrátane obrázka priebehu PWM), zoraďovanie krokov a priraďovanie pojmov.
@@ -164,7 +164,7 @@ Pomocné konštruktéry v `questions.js`:
 | `P(lec, topic, text, páry, …)` | priraďovanie | náhodne sa vyberú 4 páry |
 | `G(lec, topic, typ, () => ({…}))` | ľubovoľný typ | používa sa pre parametrické otázky a doplňanie kódu |
 
-Banka obsahuje **482 šablón** (prednáška 1: 131, 2: 75, 3: 80, 4: 43, 5: 83, 6: 70) z prednášok aj z učebnice (blok „Doplnené otázky z učebnice“ na konci `questions.js`) a viaceré z nich generujú nekonečne veľa variantov (výpočty časovačov, PWM, ADC, eQEP, kódy PIE/IER, priebeh AQCTL).
+Banka obsahuje **568 šablón** (prezentácie: prednáška 1: 78, 2: 32, 3: 38, 4: 16, 5: 41, 6: 45, 7: 60, 8: 26; doplnok z učebnice pre prednášky 1–6: 232) z prednášok aj z učebnice (blok „Doplnené otázky z učebnice“ na konci `questions.js`) a viaceré z nich generujú nekonečne veľa variantov (výpočty časovačov, PWM, ADC, eQEP, kódy PIE/IER, priebeh AQCTL).
 
 ## Ako sa generuje test
 
