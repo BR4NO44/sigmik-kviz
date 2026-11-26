@@ -5,3 +5,8 @@ __pycache__/
 node_modules/
 .env*
 wrong.json
+
+# Podklady (PDF prednášky a učebnice) sa nikdy nenahrávajú do verejného repozitára
+*.pdf
+prednasky/*
+!prednasky/.gitkeep

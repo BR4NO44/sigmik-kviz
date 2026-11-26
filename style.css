@@ -23,6 +23,9 @@
   --wv-blue: #1d4ed8;
   --wv-green: #15803d;
   --wv-red: #dc2626;
+  --ex1: #2563eb;
+  --ex2: #0f766e;
+  --ex2-soft: #ecfdf5;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: light;
 }
@@ -47,6 +50,9 @@
     --warn: #facc15;
     --warn-soft: #261f0b;
     --warn-border: #5a4812;
+    --ex1: #5b8def;
+    --ex2: #2dd4bf;
+    --ex2-soft: #0c2623;
     --wv-blue: #6ea0ff;
     --wv-green: #4ade80;
     --wv-red: #ff6b6b;
@@ -342,3 +348,21 @@ main.wrap { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 .seg label.off { opacity: .4; cursor: not-allowed; }
 @media (max-width: 600px) { .seg.wrap label { flex: 1 1 22%; padding: 8px 4px; } }
 .seg.wrap label small { display: inline; }
+
+/* zápočty: 1. = modrá, 2. = tyrkysová */
+.exams { display: flex; flex-direction: column; gap: 22px; }
+.exam-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.exam-head h2 { margin: 0; font-size: .82rem; font-weight: 600; color: var(--text); }
+.exam-head .dot { width: 10px; height: 10px; border-radius: 3px; background: var(--ex1); }
+.exam.ex2 .exam-head .dot { background: var(--ex2); }
+.linkbtn { margin-left: auto; border: 0; background: none; padding: 4px 6px; font-size: .8rem; color: var(--muted); font-weight: 500; }
+.linkbtn:hover:not(:disabled) { background: var(--subtle); color: var(--text); }
+.lecs.ex1 { border-left: 3px solid var(--ex1); }
+.lecs.ex2 { border-left: 3px solid var(--ex2); }
+.lecs.ex2 .lec input { accent-color: var(--ex2); }
+.lecs.ex2 .lec:hover { background: var(--ex2-soft); }
+.tag.ex1 { color: var(--ex1); }
+.tag.ex2 { color: var(--ex2); }
+.lecno.ex2 { color: var(--ex2); border-color: var(--ex2); }
+.lecno.ex1 { color: var(--ex1); border-color: var(--ex1); }
+@media (max-width: 600px) { .linkbtn { min-height: 40px; } }

@@ -232,17 +232,35 @@ function showStart() {
   const book = bs.input;
   $app.append(el("div", { class: "page-title" }, el("h1", {}, "Kapitoly"), bs.node));
 
-  const lectures = el("div", { class: "lecs" });
   const counts = {};
   const start = el("button", { class: "primary go" }, "Spustiť test");
-  for (const [n, name] of Object.entries(LECTURES)) {
-    const cb = el("input", { type: "checkbox", checked: true, "aria-label": `Prednáška ${n}` });
-    cb.addEventListener("change", () => { cb.checked ? chosen.add(+n) : chosen.delete(+n); start.disabled = chosen.size === 0; refreshAll(); });
-    lectures.append(el("label", { class: "lec" }, cb,
-      el("span", { class: "t" }, `${n}. ${name}`),
-      counts[n] = el("span", { class: "count" })));
+  const groups = el("div", { class: "exams" });
+  for (const ex of EXAMS) {
+    const keys = ex.lecs.filter((n) => LECTURES[n]);
+    if (!keys.length) continue;
+    const cbs = [];
+    const setChosen = (n, on) => { on ? chosen.add(n) : chosen.delete(n); start.disabled = chosen.size === 0; };
+    const list = el("div", { class: `lecs ex${ex.n}` });
+    for (const n of keys) {
+      const cb = el("input", { type: "checkbox", checked: true, "aria-label": `Prednáška ${n}` });
+      cb.addEventListener("change", () => { setChosen(n, cb.checked); refreshAll(); });
+      cbs.push([n, cb]);
+      list.append(el("label", { class: "lec" }, cb,
+        el("span", { class: "t" }, `${n}. ${LECTURES[n]}`),
+        counts[n] = el("span", { class: "count" })));
+    }
+    const toggle = el("button", { class: "linkbtn", type: "button" }, "Zrušiť výber");
+    toggle.addEventListener("click", () => {
+      const on = !cbs.every(([, cb]) => cb.checked);
+      cbs.forEach(([n, cb]) => { cb.checked = on; setChosen(n, on); });
+      toggle.textContent = on ? "Zrušiť výber" : "Vybrať všetko";
+      refreshAll();
+    });
+    cbs.forEach(([, cb]) => cb.addEventListener("change", () => { toggle.textContent = cbs.every(([, c]) => c.checked) ? "Zrušiť výber" : "Vybrať všetko"; }));
+    groups.append(el("div", { class: `exam ex${ex.n}` },
+      el("div", { class: "exam-head" }, el("span", { class: "dot" }), el("h2", {}, ex.name), toggle), list));
   }
-  $app.append(el("div", { class: "field" }, lectures));
+  $app.append(el("div", { class: "field" }, groups));
 
   const m1 = el("input", { type: "radio", name: "mode", value: "test", checked: true });
   const m2 = el("input", { type: "radio", name: "mode", value: "train" });
@@ -326,7 +344,7 @@ function showQuiz() {
 
   const rev = state.train && state.checked[cur];
   const main = el("div", { class: "card" });
-  main.append(el("div", { class: "qhead" }, el("div", { class: "qno" }, `Otázka ${cur + 1} `, el("span", {}, `/ ${qs.length}`)), el("span", {}, el("span", { class: "tag" }, TYPE_LABEL[q.type]), " ", el("span", { class: "tag" }, `Prednáška ${q.lec}`), q.src === "kniha" ? el("span", { class: "tag" }, "Kniha") : null)));
+  main.append(el("div", { class: "qhead" }, el("div", { class: "qno" }, `Otázka ${cur + 1} `, el("span", {}, `/ ${qs.length}`)), el("span", {}, el("span", { class: "tag" }, TYPE_LABEL[q.type]), " ", el("span", { class: "tag ex" + examOf(q.lec) }, `${EXAMS[examOf(q.lec) - 1].name} · Prednáška ${q.lec}`), q.src === "kniha" ? el("span", { class: "tag" }, "Kniha") : null)));
   main.append(renderQuestion(q, cur, rev));
   const pager = el("div", { class: "pager" },
     el("button", { disabled: cur === 0, onclick: () => { state.cur--; showQuiz(); } }, "← Späť"),
@@ -382,7 +400,7 @@ function showResults(onlyWrong = false) {
   qs.forEach((q, i) => {
     if (onlyWrong && scores[i] >= 0.999) return;
     const card = el("div", { class: "card res-item" });
-    card.append(el("div", { class: "qhead" }, el("div", { class: "qno" }, `Otázka ${i + 1}`), el("span", {}, el("span", { class: "tag" }, TYPE_LABEL[q.type]), " ", el("span", { class: "tag" }, `Prednáška ${q.lec} · ${q.topic}`), q.src === "kniha" ? el("span", { class: "tag" }, "Kniha") : null)));
+    card.append(el("div", { class: "qhead" }, el("div", { class: "qno" }, `Otázka ${i + 1}`), el("span", {}, el("span", { class: "tag" }, TYPE_LABEL[q.type]), " ", el("span", { class: "tag ex" + examOf(q.lec) }, `${EXAMS[examOf(q.lec) - 1].name} · Prednáška ${q.lec} · ${q.topic}`), q.src === "kniha" ? el("span", { class: "tag" }, "Kniha") : null)));
     state.cur = i;
     card.append(renderQuestion(q, i, true));
     $app.append(card);
@@ -514,7 +532,7 @@ async function showWrong() {
     const list = el("div", { class: "lecs" }, defs.map((d) => {
       let t = "";
       try { t = stripTags(d.make().text); } catch (e) {}
-      return el("div", { class: "lec wrongrow" }, el("span", { class: "lecno" }, String(d.lec)),
+      return el("div", { class: "lec wrongrow" }, el("span", { class: "lecno ex" + examOf(d.lec) }, String(d.lec)),
         el("span", { class: "t" }, t.length > 130 ? t.slice(0, 127) + "…" : t, el("small", {}, `${d.topic} · ${TYPE_LABEL[d.type]}${d.src === "kniha" ? " · Kniha" : ""}`)));
     }));
     const go = el("button", { class: "primary go" }, `Precvičiť${lecSel === "all" ? "" : " tému " + lecSel} (${Math.min(defs.length, 30)})`);

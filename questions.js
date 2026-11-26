@@ -12,6 +12,13 @@ const LECTURES = {
   6: "Inkrementálne snímače a modul eQEP",
 };
 
+// zápočty: ktoré prednášky patria ku ktorému zápočtovému testu (zobrazujú sa len prednášky definované v LECTURES)
+const EXAMS = [
+  { n: 1, name: "1. zápočet", lecs: [1, 2, 3, 4, 5] },
+  { n: 2, name: "2. zápočet", lecs: [6, 7, 8] },
+];
+const examOf = (lec) => (EXAMS.find((e) => e.lecs.includes(lec)) || EXAMS[0]).n;
+
 const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const shuffle = (a) => {

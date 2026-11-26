@@ -25,6 +25,10 @@ Visual theme (minimal Linear/Notion-like: neutral greys, single blue accent, 1px
   - `api/scores.js` – Vercel serverless function (CommonJS) using Upstash Redis REST (`KV_REST_API_URL`/`KV_REST_API_TOKEN` or `UPSTASH_REDIS_REST_*`); returns 503 if env vars are missing.
   - Both must keep the same contract: POST `{name, correct, answered}` (name ≤ 20 chars, 1 ≤ answered ≤ 1000, 0 ≤ correct ≤ answered) accumulates per lowercase name; GET returns rows `{name, correct, answered, tests, pct}` sorted by correct desc, then pct. Redis keys: `kviz:n` (display names), `kviz:c`, `kviz:a`, `kviz:t` (HINCRBY counters). Change one implementation → change the other.
 
+## Exams (zápočty)
+
+`EXAMS` in `questions.js` groups lectures: 1. zápočet = lectures 1–5 (blue), 2. zápočet = lectures 6–8 (teal). The start screen shows only lectures defined in `LECTURES`, grouped by exam; to add a lecture add it to `LECTURES` and append its questions (after the book block, with the right `lec`). Lecture PDFs go to the git-ignored `prednasky/` folder and must never be committed.
+
 ## Template IDs and practice list
 
 `app.js` assigns each `BANK` def an id `<lec>.<n>` (n = order within that lecture in `BANK`). Players' mistakes are stored by these ids (`/api/wrong`, Redis set `kviz:w:<lowercase-name>`, local `wrong.json`). **Only append new questions at the end of `questions.js`; never delete/reorder existing ones**, or stored ids point to the wrong questions. Book-derived questions are in the block at the end of `questions.js`, starting at `const BOOK_FROM = BANK.length;` – `app.js` marks defs from that index on as `src = "kniha"` (optional in the UI, off by default); everything before it is "prezentacie" (always included). Keep new presentation-based questions before that marker only if you accept shifting ids – otherwise append after it and they count as book questions.
