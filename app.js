@@ -29,7 +29,7 @@ const el = (tag, attrs = {}, ...kids) => {
 };
 
 // stabilné ID šablóny = číslo prednášky + poradie v banke (nové otázky sa pridávajú len na koniec questions.js)
-(() => { const c = {}; BANK.forEach((d, i) => { d.id = d.lec + "." + (c[d.lec] = (c[d.lec] || 0) + 1); d.src = i >= BOOK_FROM ? "kniha" : "prezentacie"; }); })();
+(() => { const c = {}; BANK.forEach((d) => { d.id = d.lec + "." + (c[d.lec] = (c[d.lec] || 0) + 1); }); })();
 const BOOK_KEY = "kviz-kniha";
 // prepínač „Kniha“ (zdieľaný medzi kapitolami a záložkou Na precvičenie)
 function bookSwitch(onChange) {

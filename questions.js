@@ -33,7 +33,9 @@ const fmt = (n) => Number(n).toLocaleString("sk-SK");
 const round = (n, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
 
 const BANK = [];
-const G = (lec, topic, type, make) => BANK.push({ lec, topic, type, make });
+// zdroj otázok: "prezentacie" (vždy zahrnuté) alebo "kniha" (voliteľné); mení sa príkazom CUR_SRC = "…" pred príslušným blokom
+let CUR_SRC = "prezentacie";
+const G = (lec, topic, type, make) => BANK.push({ lec, topic, type, make, src: CUR_SRC });
 
 /* ---- pomocné konštruktéry ---- */
 // jedna správna z ABCD (správna + 3 náhodné z nesprávnych)
@@ -875,7 +877,7 @@ O(6, "eQEP", "Zoraďte kroky po obsluhe prerušenia eQEP.",
   ["Vyčistiť príznak, ktorý vyvolal prerušenie (napr. PCO)", "Vyčistiť globálny príznak QEP pre prerušenie (INT)", "Vyčistiť príznak na úrovni PIE"]);
 
 
-const BOOK_FROM = BANK.length; // od tohto indexu sú otázky z učebnice (voliteľné rozšírenie)
+CUR_SRC = "kniha"; // odtiaľto po ďalšiu zmenu CUR_SRC sú otázky z učebnice (voliteľné rozšírenie)
 
 /* =====================================================================
    DOPLNENÉ OTÁZKY Z UČEBNICE (priečinok kniha)
@@ -1840,3 +1842,9 @@ P(6, "Submoduly eQEP", "Priraďte submodul eQEP k jeho úlohe.", [
   ["Unit timer (UTIME)", "pravidelné prerušenie pre pevnú dobu vzorkovania"], ["Edge capture (QCAP)", "meranie času pre nízke rýchlosti"],
   ["QEP watchdog", "detekcia zastavenia pohybu (chýbajúcich inkrementov)"],
 ], "Blok eQEP tvoria dekódovacia jednotka, čítač, Edge capture, Unit timer a watchdog; každý rieši inú časť spracovania snímača.");
+
+/* =====================================================================
+   NOVÉ PREDNÁŠKY (2. zápočet: prednášky 7 a 8) – otázky z prezentácií
+   Pridávaj sem, na koniec súboru (ID šablón závisí od poradia).
+   ===================================================================== */
+CUR_SRC = "prezentacie";
