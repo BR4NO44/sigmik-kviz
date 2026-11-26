@@ -2099,3 +2099,138 @@ O(8, "Snímanie prúdu", "Zoraďte tok riadenia prúdu v mostíkovom meniči.",
 P(8, "Mostík", "Priraďte spôsob riadenia mostíka k jeho vlastnosti.", [
   ["Bipolárne riadenie", "napätie na motore ±V<sub>DC</sub>"], ["Unipolárne riadenie", "napätie na motore 0 a V<sub>DC</sub> (alebo −V<sub>DC</sub>)"], ["Strieda 50 % (bipolárne)", "nulová rýchlosť, najväčšie zvlnenie prúdu"], ["Strieda > 50 % (bipolárne)", "kladný smer otáčania"], ["Strieda < 50 % (bipolárne)", "záporný smer otáčania"]],
   "Bipolárne riadenie: rozhoduje strieda vzhľadom na 50 %. Unipolárne: spína sa jedna vetva, napätie je 0 alebo ±V<sub>DC</sub>.");
+
+/* ---- otázky s obrázkami (výrezy z prednášok 7 a 8, priečinok img/) ---- */
+const IMG = (file, alt) => `<a class="qimg-link" href="img/${file}.png" target="_blank" rel="noopener" title="Otvoriť obrázok vo väčšom zobrazení"><img class="qimg" src="img/${file}.png" alt="${alt}" loading="lazy"></a>`;
+
+// ---- prednáška 7: eCAP ----
+S(7, "eCAP – APWM", "Obrázok ukazuje činnosť eCAP v móde APWM. Kedy sa výstup ECAPOUT nastaví (set) do log. 1?" + IMG("ecap_apwm", "Časový priebeh eCAP ako APWM: časovač CTR, registre PRD a CMP, výstup ECAPOUT"),
+  "keď časovač dosiahne hodnotu periódy (PRD) a vynuluje sa", ["keď časovač dosiahne hodnotu CMP", "keď sa zmení vstup CAPx", "keď sa prečíta register CAP1", "keď časovač pretečie na hodnotu 0x0000000C"],
+  "Na konci periódy (CTR = PRD) sa časovač vynuluje a výstup sa nastaví (set). Pri zhode s CMP sa výstup vynuluje (clear).");
+S(7, "eCAP – APWM", "Obrázok ukazuje činnosť eCAP v móde APWM. Kedy sa výstup ECAPOUT vynuluje (clear)?" + IMG("ecap_apwm", "Časový priebeh eCAP ako APWM: časovač CTR, registre PRD a CMP, výstup ECAPOUT"),
+  "pri zhode časovača s komparačným registrom CMP", ["pri zhode časovača s registrom PRD", "pri nábežnej hrane vstupu CAPx", "po uplynutí off-time", "pri pretečení 32-bitového časovača"],
+  "Keď CTR dosiahne hodnotu CMP, výstup sa nuluje (clear) – doba zapnutia (On time) je teda daná hodnotou CMP, perióda hodnotou PRD.");
+S(7, "eCAP – APWM", "Ako sa zmení doba zapnutia (On time) výstupu ECAPOUT na obrázku, ak zväčšíme hodnotu CMP pri rovnakom PRD?" + IMG("ecap_apwm", "Časový priebeh eCAP ako APWM"),
+  "predĺži sa, perióda sa nezmení", ["skráti sa, perióda sa nezmení", "predĺži sa aj perióda", "skráti sa perióda, doba zapnutia sa nezmení", "nezmení sa nič"],
+  "ECAPOUT sa nuluje pri CTR = CMP. Väčší CMP = neskôr sa nuluje = dlhšia doba zapnutia. Perióda je daná PRD.");
+S(7, "eCAP – APWM", "Ako sa zmení perióda výstupu ECAPOUT na obrázku, ak zväčšíme hodnotu PRD?" + IMG("ecap_apwm", "Časový priebeh eCAP ako APWM"),
+  "predĺži sa (frekvencia klesne)", ["skráti sa (frekvencia stúpne)", "nezmení sa, mení sa len doba zapnutia", "výstup sa prestane nastavovať", "zmení sa len off-time, perióda nie"],
+  "Časovač počíta od 0 po PRD, takže väčší PRD = dlhšia perióda a nižšia frekvencia PWM.");
+G(7, "eCAP – režimy", "single", () => {
+  const abs = Math.random() < 0.5;
+  const okT = "absolute time-stamp", okD = "delta operation";
+  const options = shuffle([okT, okD, "APWM mód", "režim s deličkou 1/62 bez ukladania značiek"]);
+  const ok = abs ? okT : okD;
+  return { text: "Ktorý režim merania času modulu eCAP je znázornený na obrázku? Všimnite si priebeh časovača CTR[0–31]." + IMG(abs ? "ecap_absolute" : "ecap_delta", abs ? "Priebeh eCAP v režime absolute time-stamp" : "Priebeh eCAP v režime delta operation"),
+    options, correct: options.indexOf(ok),
+    expl: abs ? "Časovač CTR beží voľne (stúpa a nenuluje sa pri udalostiach) a do CAPx sa ukladajú absolútne časy t1, t2, … – absolute time-stamp."
+              : "Časovač CTR má pílovitý priebeh – pri každej udalosti sa vynuluje (reštartuje) a do CAPx sa ukladajú rozdiely času T1, T2, … – delta operation." };
+});
+S(7, "eCAP – režimy", "Čo určuje na obrázku, do ktorého z registrov CAP1 až CAP4 sa uloží hodnota pri ďalšej udalosti CEVTx?" + IMG("ecap_absolute", "Priebeh eCAP v režime absolute time-stamp, MOD4 CTR a registre CAP1 až CAP4"),
+  "štvorstavový (modulo 4) čítač MOD4 CTR, ktorý sa po každej udalosti zvýši 0 → 1 → 2 → 3 → 0", ["číslo prednášky", "hodnota časovača CTR[0–31]", "hodnota deličky vstupu", "poradie bitov v rámci SCI"],
+  "Čítač MOD4 CTR strieda stavy 0, 1, 2, 3 a vyberá, ktorý register CAP sa pri udalosti naplní. Po CEVT4 sú všetky štyri hodnoty platné.");
+S(7, "eCAP – režimy", "Čo sa ukladá do registrov CAP1 až CAP4 v režime na obrázku?" + IMG("ecap_absolute", "Priebeh eCAP v režime absolute time-stamp"),
+  "hodnota voľne bežiaceho časovača v okamihu udalosti (absolútna časová značka t1, t2, …)", ["rozdiel času od predchádzajúcej udalosti", "šírka impulzu v mikrosekundách", "strieda signálu v percentách", "hodnota deličky"],
+  "V absolute time-stamp režime sa časovač nenuluje a do CAPx sa uloží aktuálna hodnota CTR pri udalosti. Rozdiel medzi značkami treba dopočítať.");
+S(7, "eCAP – režimy", "Čo sa deje s časovačom CTR pri každej udalosti v režime na obrázku (delta operation)?" + IMG("ecap_delta", "Priebeh eCAP v režime delta operation"),
+  "vynuluje sa (reštartuje), takže do CAPx sa ukladá čas od predchádzajúcej udalosti", ["pokračuje v počítaní bez zmeny", "zastaví sa do ďalšieho resetu mikrokontroléra", "znižuje sa o 1", "prepne sa na 16-bitový režim"],
+  "V delta režime vzniká pílovitý priebeh: pri udalosti sa časovač vynuluje a do CAPx sa uloží doba T medzi udalosťami.");
+
+// ---- prednáška 7: SCI (obrázky) ----
+S(7, "SCI – rámec", "Ktorý dátový bit sa podľa obrázka rámca SCI vysiela ako prvý hneď po START bite?" + IMG("sci_frame", "Komunikačný rámec SCI: Start, LSB, 2 až 7, MSB, Parity, Stop; režimy idle-line a address-bit"),
+  "LSB – najmenej významný bit", ["MSB – najvýznamnejší bit", "bit parity", "STOP bit", "bit Addr/data"],
+  "Poradie rámca je: START, LSB (bit 0), bity 2 až 7, MSB, parita, STOP.");
+S(7, "SCI – rámec", "Čo je bit „Addr/data“ v dolnom rámci na obrázku?" + IMG("sci_frame", "Komunikačný rámec SCI v režimoch idle-line a address-bit"),
+  "dodatočný bit, ktorý odlišuje bajt s adresou od bajtu s dátami (multiprocesorový režim address-bit)", ["bit parity", "druhý STOP bit", "START bit druhého znaku", "bit voľby baudrate"],
+  "V address-bit móde rámec obsahuje ešte jeden bit, ktorým sa označí, či je bajt adresa alebo dáta. V idle-line móde ho nahrádza prestávka vo vysielaní.");
+S(7, "SCI – rámec", "Aký režim komunikácie zobrazuje horný rámec na obrázku?" + IMG("sci_frame", "Komunikačný rámec SCI: horný idle-line mode, dolný address-bit mode"),
+  "idle-line (bežná nemultiprocesorová komunikácia)", ["address-bit mód", "režim APWM", "synchrónny režim s hodinovým signálom", "režim s automatickou detekciou baud-rate"],
+  "Horný rámec je označený „Idle-line mode (Normal nonmultiprocessor communications)“, dolný „Address-bit mode“.");
+N(7, "SCI – rámec", "Z obrázka rámca SCI v idle-line móde: koľko bitov má jeden rámec, ak spočítate START, 8 dátových bitov (LSB až MSB), bit parity a jeden STOP bit?" + IMG("sci_frame", "Komunikačný rámec SCI: Start, LSB, 2 až 7, MSB, Parity, Stop"), 11, 0, "bitov",
+  "1 (START) + 8 (dáta) + 1 (parita) + 1 (STOP) = 11 bitov.");
+S(7, "SCI – časovanie", "Koľko periód vnútorných hodín SCICLK pripadá na jeden dátový bit podľa obrázka?" + IMG("sci_timing", "Časovanie a vyhodnotenie bitov v SCI: SCICLK, SCIRXD, majority vote"),
+  "8", ["1", "4", "16", "10"],
+  "Na obrázku je vyznačených „8 SCICLK periods per data bit“ – pre START bit aj pre každý dátový bit.");
+S(7, "SCI – časovanie", "Ako prijímač SCI vyhodnotí hodnotu bitu podľa obrázka (označené Majority vote)?" + IMG("sci_timing", "Časovanie a vyhodnotenie bitov v SCI: SCICLK, SCIRXD, majority vote"),
+  "vzorkuje signál tromi vzorkami uprostred bitu a rozhodne väčšinou (majority vote)", ["vyhodnotí len prvú vzorku bitu", "vyhodnotí len poslednú vzorku bitu", "počká na hodinový signál od vysielača", "spriemeruje všetkých 8 vzoriek"],
+  "Uprostred bitu (periódy SCICLK 4, 5 a 6) sa odoberú 3 vzorky a hodnota bitu je tá, ktorá sa vyskytla aspoň dvakrát – to zvyšuje odolnosť voči rušeniu.");
+S(7, "SCI – multiprocesor", "Čo oddeľuje na obrázku jednotlivé bloky rámcov v idle-line multiprocesorovej komunikácii?" + IMG("sci_idleline", "Idle-line multiprocesorová komunikácia SCI: bloky rámcov, prestávky 10 bitov a viac"),
+  "prestávka (idle period) v dĺžke najmenej 10 bitov", ["samostatný hodinový impulz", "dvojitý STOP bit", "bit parity nastavený na 1", "zmena baudrate"],
+  "Bloky rámcov sú oddelené „idle periods of 10 bits or more“. Prestávka kratšia ako 10 bitov rámce v bloku neoddelí.");
+S(7, "SCI – multiprocesor", "Aký je prvý rámec v bloku rámcov v idle-line móde na obrázku?" + IMG("sci_idleline", "Idle-line multiprocesorová komunikácia SCI: Address, Data, Last Data"),
+  "adresa (nasleduje po prestávke 10 bitov alebo viac)", ["posledné dáta (Last Data)", "rámec s paritou", "ľubovoľný dátový rámec", "synchronizačný rámec"],
+  "„First frame within block is address; it follows idle period of 10 bits or more.“ Ostatné rámce v bloku sú dáta.");
+
+// ---- prednáška 8: mostík (obrázky) ----
+G(8, "Mostík – priebehy", "single", () => {
+  const set = pick([
+    { f: "most_bip_kladny", ok: "kladný smer otáčania", expl: "Napätie v_M je dlhšie v +V<sub>DC</sub> ako v −V<sub>DC</sub> (strieda &gt; 50 %), priemerné napätie je kladné." },
+    { f: "most_bip_nula", ok: "motor stojí (nulová rýchlosť)", expl: "Napätie v_M je rovnako dlho v +V<sub>DC</sub> aj −V<sub>DC</sub> (strieda 50 %), priemer je 0 a prúd má najväčšie zvlnenie okolo nuly." },
+    { f: "most_bip_zaporny", ok: "záporný smer otáčania", expl: "Napätie v_M je dlhšie v −V<sub>DC</sub> ako v +V<sub>DC</sub> (strieda &lt; 50 %), priemerné napätie je záporné." },
+  ]);
+  const options = shuffle(["kladný smer otáčania", "záporný smer otáčania", "motor stojí (nulová rýchlosť)", "motor je odpojený od napájania"]);
+  return { text: "Obrázok ukazuje priebehy pri bipolárnom riadení mostíka. Aký je smer otáčania motora?" + IMG(set.f, "Priebehy signálov EPWM4A/B, EPWM5A/B a napätia v_M pri bipolárnom riadení mostíka"),
+    options, correct: options.indexOf(set.ok), expl: set.expl };
+});
+G(8, "Mostík – priebehy", "single", () => {
+  const set = pick([
+    { f: "most_uni_kladny", ok: "kladný smer otáčania", expl: "Napätie v_M nadobúda hodnoty 0 a +V<sub>DC</sub> – priemer je kladný, motor sa otáča v kladnom smere." },
+    { f: "most_uni_zaporny", ok: "záporný smer otáčania", expl: "Napätie v_M nadobúda hodnoty 0 a −V<sub>DC</sub> – priemer je záporný, motor sa otáča v zápornom smere." },
+  ]);
+  const options = shuffle(["kladný smer otáčania", "záporný smer otáčania", "motor stojí (nulová rýchlosť)", "smer sa v každej perióde mení"]);
+  return { text: "Obrázok ukazuje priebehy pri unipolárnom riadení mostíka. Aký je smer otáčania motora?" + IMG(set.f, "Priebehy signálov EPWM4A/B, EPWM5A/B a napätia v_M pri unipolárnom riadení mostíka"),
+    options, correct: options.indexOf(set.ok), expl: set.expl };
+});
+G(8, "Mostík – priebehy", "single", () => {
+  const bip = Math.random() < 0.5;
+  const f = bip ? pick(["most_bip_kladny", "most_bip_nula", "most_bip_zaporny"]) : pick(["most_uni_kladny", "most_uni_zaporny"]);
+  const options = shuffle(["bipolárne riadenie", "unipolárne riadenie"]);
+  return { text: "Aký typ riadenia jednosmerného meniča v mostíkovom zapojení je znázornený na obrázku? Všimnite si, aké hodnoty nadobúda napätie v_M na motore." + IMG(f, "Priebehy signálov mostíka a napätia v_M"),
+    options, correct: options.indexOf(bip ? "bipolárne riadenie" : "unipolárne riadenie"),
+    expl: bip ? "Napätie na motore prepína medzi +V<sub>DC</sub> a −V<sub>DC</sub> – obe vetvy mostíka spínajú, ide o bipolárne riadenie."
+              : "Napätie na motore nadobúda len hodnoty 0 a jedného znamienka (V<sub>DC</sub> alebo −V<sub>DC</sub>) – spína jedna vetva, ide o unipolárne riadenie." };
+});
+G(8, "Mostík – polomostíky", "single", () => {
+  const bip = Math.random() < 0.5;
+  const options = shuffle(["bipolárne riadenie s budičmi pre polomostíky", "unipolárne riadenie s budičmi pre polomostíky"]);
+  return { text: "Obrázok ukazuje riadenie mostíka budičmi pre polomostíky. O aké riadenie ide? Všimnite si signály EPWM4A a EPWM4B a napätie v_M." + IMG(bip ? "most_polo_bip" : "most_polo_uni", "Schéma mostíka s budičmi pre polomostíky a priebehy signálov"),
+    options, correct: options.indexOf(bip ? "bipolárne riadenie s budičmi pre polomostíky" : "unipolárne riadenie s budičmi pre polomostíky"),
+    expl: bip ? "EPWM4A a EPWM4B sú komplementárne a v_M prepína medzi +V<sub>DC</sub> a −V<sub>DC</sub> – bipolárne riadenie (bezpečnostnú medzeru zabezpečuje budič)."
+              : "EPWM4B je trvalo 0 a len EPWM4A spína, takže v_M je 0 alebo V<sub>DC</sub> – unipolárne riadenie (bezpečnostnú medzeru zabezpečuje budič)." };
+});
+G(8, "Mostík – schéma", "single", () => {
+  const map = [["VT1", "EPWM4A"], ["VT2", "EPWM4B"], ["VT3", "EPWM5A"], ["VT4", "EPWM5B"]];
+  const [vt, sig] = pick(map);
+  const options = shuffle(map.map((m) => m[1]));
+  return { text: `Ktorý PWM signál riadi tranzistor ${vt} na schéme mostíka?` + IMG("most_schema", "Schéma jednosmerného meniča v mostíkovom zapojení so signálmi EPWM4A, EPWM4B, EPWM5A, EPWM5B a snímaním prúdu ADC-B4"),
+    options, correct: options.indexOf(sig),
+    expl: "Ľavá vetva: VT1 ← EPWM4A (horný), VT2 ← EPWM4B (dolný). Pravá vetva: VT3 ← EPWM5A (horný), VT4 ← EPWM5B (dolný)." };
+});
+S(8, "Mostík – schéma", "Ktorý vstup AD prevodníka meria na schéme prúd motora i<sub>M</sub>?" + IMG("most_schema", "Schéma mostíka so snímaním prúdu motora, vstup ADC-B4"),
+  "ADC-B4", ["ADC-A4", "ADC-B2", "ADC-C4", "ADC-D0"],
+  "Prúd motora i_M sa na schéme snímá do vstupu označeného ADC-B4 (AD prevodník B, kanál 4).");
+S(8, "Mostík – priebehy", "Obrázok ukazuje unipolárne riadenie v zápornom smere otáčania. Ktorý z PWM signálov je počas celého zobrazeného času trvalo v log. 1?" + IMG("most_uni_zaporny", "Priebehy EPWM4A, EPWM4B, EPWM5A, EPWM5B a napätia v_M pri unipolárnom riadení v zápornom smere"),
+  "EPWM4B", ["EPWM4A", "EPWM5A", "EPWM5B", "žiadny, všetky spínajú"],
+  "Pri tomto riadení má vetva 4 konštantné signály (EPWM4B = 1, EPWM4A = 0) a PWM spína len vetva 5 (EPWM5A/B).");
+S(8, "Mostík – priebehy", "Obrázok ukazuje unipolárne riadenie v kladnom smere otáčania. Ktorá vetva mostíka spína PWM?" + IMG("most_uni_kladny", "Priebehy signálov pri unipolárnom riadení mostíka v kladnom smere"),
+  "vetva s tranzistormi VT1 a VT2 (signály EPWM4A a EPWM4B)", ["vetva s tranzistormi VT3 a VT4 (signály EPWM5A a EPWM5B)", "obe vetvy rovnako", "žiadna, mostík je trvalo zapnutý", "len horné tranzistory VT1 a VT3"],
+  "V kladnom smere majú EPWM5A/B konštantné úrovne a PWM spína ľavá vetva (EPWM4A/B), preto je napätie na motore 0 alebo V<sub>DC</sub>.");
+S(8, "Mostík – priebehy", "Obrázok ukazuje bipolárne riadenie pri nulovej rýchlosti motora. Čo platí o prúde motora i<sub>M</sub>?" + IMG("most_bip_nula", "Priebehy pri bipolárnom riadení so striedou 50 %"),
+  "má najväčšie zvlnenie, kmitá okolo nuly", ["je konštantný a nulový bez zvlnenia", "je konštantný a rovný maximálnemu prúdu", "má najmenšie zvlnenie", "mení smer každú druhú periódu"],
+  "Aj keď je priemerné napätie nulové, v_M neustále prepína medzi +V<sub>DC</sub> a −V<sub>DC</sub>, takže prúd kmitá a jeho zvlnenie je pri 50 % najväčšie.");
+
+// ---- prednáška 8: doplnkové otázky (súvislosti s ePWM) ----
+S(8, "Mostík", "Čo hrozí, ak sa horný a dolný tranzistor tej istej vetvy mostíka zapnú súčasne?", "skrat napájacieho napätia cez oba tranzistory", ["zmení sa smer otáčania motora", "motor sa zastaví bez poškodenia", "zvýši sa frekvencia PWM", "AD prevodník prestane merať prúd"],
+  "Horný a dolný tranzistor jednej vetvy spolu spájajú V<sub>DC</sub> so zemou. Preto treba bezpečnostnú medzeru (dead-time), ktorú vytvorí Dead-band submodul alebo budič.");
+S(8, "Mostík", "Koľko výstupov ePWM (EPWMxA a EPWMxB) potrebuje mostík, keď má každý z jeho štyroch tranzistorov vlastný PWM signál (ako na schéme v prednáške)?", "4 – dva moduly ePWM (napr. EPWM4 a EPWM5)", ["1 – jeden modul ePWM", "2 – jeden modul ePWM s dvoma výstupmi", "8 – štyri moduly ePWM", "žiadny, tranzistory riadi budič bez PWM"],
+  "Tranzistory VT1–VT4 majú signály EPWM4A, EPWM4B, EPWM5A, EPWM5B – to sú výstupy dvoch modulov ePWM.");
+S(8, "Mostík", "Koľko PWM výstupov treba pri riadení mostíka s budičmi pre polomostíky, ak budič sám vytvára komplementárny pár s medzerou pre každú vetvu?", "2 – po jednom pre každú vetvu (napr. EPWM4A a EPWM4B)", ["4 – po jednom pre každý tranzistor", "1 – spoločný pre obe vetvy", "8 – s dead-band pre každý tranzistor", "žiadny"],
+  "Každý polomostíkový budič dostane jeden signál. Na schéme je to EPWM4A pre ľavú a EPWM4B pre pravú vetvu.");
+S(8, "Mostík", "Ktorý submodul ePWM by ste použili na vytvorenie komplementárnych signálov s bezpečnostnou medzerou, ak by ju nevytváral budič?", "Dead-band", ["Chopper", "Trip-zone", "Event-trigger", "Time-base"],
+  "Dead-band vkladá medzeru medzi vypnutie jedného a zapnutie druhého tranzistora vetvy (téma prednášky 3).");
+S(8, "Bipolárne", "Ako sa pri bipolárnom riadení mostíka zmení smer otáčania motora?", "zmenou striedy z hodnoty nad 50 % na hodnotu pod 50 % (alebo naopak)", ["prehodením vývodov napájania", "zmenou frekvencie PWM", "vypnutím jednej vetvy mostíka", "zmenou periódy TBPRD na zápornú hodnotu"],
+  "O smere rozhoduje znamienko priemerného napätia V = V<sub>DC</sub>(2d − 1): d &gt; 50 % kladný, d &lt; 50 % záporný smer.");
+TF(8, "Unipolárne", "Pri unipolárnom riadení mostíka sa na motore objaví napätie obidvoch polarít (+V<sub>DC</sub> aj −V<sub>DC</sub>) v rámci jednej periódy PWM.", false,
+  "Na motore je len 0 a jedno znamienko napätia: V<sub>DC</sub> v kladnom, −V<sub>DC</sub> v zápornom smere.");
+TF(8, "Snímanie prúdu", "Ak sa regulácia prúdu robí v prerušení od AD prevodníka spúšťaného v TOP aj BOTTOM trojuholníkovej základne, môže sa strieda aktualizovať dvakrát za periódu PWM.", true,
+  "Dva spúšťacie momenty za periódu = dve prerušenia od ADC = dve aktualizácie striedy.");

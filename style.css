@@ -366,3 +366,8 @@ main.wrap { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 .lecno.ex2 { color: var(--ex2); border-color: var(--ex2); }
 .lecno.ex1 { color: var(--ex1); border-color: var(--ex1); }
 @media (max-width: 600px) { .linkbtn { min-height: 40px; } }
+
+/* obrázky v otázkach (výrezy zo slajdov) */
+.qimg-link { display: block; margin: 14px 0; max-width: 640px; }
+.qimg { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .qimg { filter: invert(.9) hue-rotate(180deg); } }

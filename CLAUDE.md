@@ -25,6 +25,10 @@ Visual theme (minimal Linear/Notion-like: neutral greys, single blue accent, 1px
   - `api/scores.js` – Vercel serverless function (CommonJS) using Upstash Redis REST (`KV_REST_API_URL`/`KV_REST_API_TOKEN` or `UPSTASH_REDIS_REST_*`); returns 503 if env vars are missing.
   - Both must keep the same contract: POST `{name, correct, answered}` (name ≤ 20 chars, 1 ≤ answered ≤ 1000, 0 ≤ correct ≤ answered) accumulates per lowercase name; GET returns rows `{name, correct, answered, tests, pct}` sorted by correct desc, then pct. Redis keys: `kviz:n` (display names), `kviz:c`, `kviz:a`, `kviz:t` (HINCRBY counters). Change one implementation → change the other.
 
+## Image questions
+
+Questions can embed slide crops from `img/` (PNG) with the `IMG(file, alt)` helper defined in the lectures 7–8 block of `questions.js` (the question `text` is HTML). `style.css` inverts `.qimg` in dark mode. Crops were made with `pdftoppm -r 150 -x -y -W -H` and contain only diagrams (no slide titles or labels that give the answer away).
+
 ## Exams (zápočty)
 
 `EXAMS` in `questions.js` groups lectures: 1. zápočet = lectures 1–5 (blue), 2. zápočet = lectures 6–8 (teal). The start screen shows only lectures defined in `LECTURES`, grouped by exam; to add a lecture add it to `LECTURES` and append its questions (after the book block, with the right `lec`). Lecture PDFs go to the git-ignored `prednasky/` folder and must never be committed.

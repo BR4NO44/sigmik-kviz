@@ -82,6 +82,7 @@ flowchart LR
 | `questions.js` | `LECTURES` (názvy kapitol), pomocné konštruktéry (`S`, `M`, `TF`, `N`, `O`, `P`, `G`) a banka `BANK` so šablónami otázok. |
 | `expl.js` | Tabuľka `EXPL` (podreťazec textu otázky → vysvetlenie) a obalenie `make()` tak, aby každá otázka dostala vysvetlenie. |
 | `app.js` | Celé UI a stav: úvod, test, výsledky, rebríček, modálne okno s menom, generovanie testu (`buildTest`), hodnotenie (`grade`), komunikácia s API. |
+| `img/` | Výrezy diagramov z prednášok 7 a 8 (PNG) pre otázky s obrázkom; v otázke sa vkladajú pomocou `IMG("súbor", "popis")`, v dark režime sa invertujú filtrom. |
 | `style.css` | Vzhľad (premenné farieb, svetlá/tmavá téma, tabuľky, formuláre). |
 | `server.py` | Lokálny server: statické súbory + `/api/scores` so súborovým úložiskom. |
 | `api/scores.js` | Produkčná implementácia `/api/scores` (Vercel + Upstash Redis). |
@@ -126,6 +127,7 @@ sequenceDiagram
 .
 ├── index.html          # kostra stránky
 ├── style.css           # vzhľad
+├── img/                # výrezy diagramov zo slajdov použité v otázkach s obrázkom
 ├── questions.js        # banka otázok
 ├── expl.js             # vysvetlenia k otázkam
 ├── app.js              # logika a UI
@@ -164,7 +166,7 @@ Pomocné konštruktéry v `questions.js`:
 | `P(lec, topic, text, páry, …)` | priraďovanie | náhodne sa vyberú 4 páry |
 | `G(lec, topic, typ, () => ({…}))` | ľubovoľný typ | používa sa pre parametrické otázky a doplňanie kódu |
 
-Banka obsahuje **568 šablón** (prezentácie: prednáška 1: 78, 2: 32, 3: 38, 4: 16, 5: 41, 6: 45, 7: 60, 8: 26; doplnok z učebnice pre prednášky 1–6: 232) z prednášok aj z učebnice (blok „Doplnené otázky z učebnice“ na konci `questions.js`) a viaceré z nich generujú nekonečne veľa variantov (výpočty časovačov, PWM, ADC, eQEP, kódy PIE/IER, priebeh AQCTL).
+Banka obsahuje **600 šablón** (prezentácie: prednáška 1: 78, 2: 32, 3: 38, 4: 16, 5: 41, 6: 45, 7: 76, 8: 42; doplnok z učebnice pre prednášky 1–6: 232) z prednášok aj z učebnice (blok „Doplnené otázky z učebnice“ na konci `questions.js`) a viaceré z nich generujú nekonečne veľa variantov (výpočty časovačov, PWM, ADC, eQEP, kódy PIE/IER, priebeh AQCTL).
 
 ## Ako sa generuje test
 
