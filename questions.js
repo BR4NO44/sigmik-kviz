@@ -16,8 +16,8 @@ const LECTURES = {
 
 // zápočty: ktoré prednášky patria ku ktorému zápočtovému testu (zobrazujú sa len prednášky definované v LECTURES)
 const EXAMS = [
-  { n: 1, name: "1. zápočet", lecs: [1, 2, 3, 4, 5] },
-  { n: 2, name: "2. zápočet", lecs: [6, 7, 8] },
+  { n: 1, name: "1. zápočet", lecs: [1, 2, 3, 4] },
+  { n: 2, name: "2. zápočet", lecs: [5, 6, 7, 8] },
 ];
 const examOf = (lec) => (EXAMS.find((e) => e.lecs.includes(lec)) || EXAMS[0]).n;
 

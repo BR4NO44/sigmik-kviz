@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Quiz generator (Slovak UI and content) for the course "Signálové mikrokontroléry" (TMS320F2837xD), lectures 1–8 (1. zápočet: 1–5, 2. zápočet: 6–8). User-facing text, questions and explanations are in Slovak; keep it that way. The source lecture PDFs are intentionally NOT in this repo (public GitHub repo `BR4NO44/sigmik-kviz`).
+Quiz generator (Slovak UI and content) for the course "Signálové mikrokontroléry" (TMS320F2837xD), lectures 1–8 (1. zápočet: 1–4, 2. zápočet: 5–8). User-facing text, questions and explanations are in Slovak; keep it that way. The source lecture PDFs are intentionally NOT in this repo (public GitHub repo `BR4NO44/sigmik-kviz`).
 
 ## Commands
 
@@ -31,7 +31,7 @@ Questions can embed slide crops from `img/` (PNG) with the `IMG(file, alt)` help
 
 ## Exams (zápočty)
 
-`EXAMS` in `questions.js` groups lectures: 1. zápočet = lectures 1–5 (blue), 2. zápočet = lectures 6–8 (teal). The start screen shows only lectures defined in `LECTURES`, grouped by exam; to add a lecture add it to `LECTURES` and append its questions (after the book block, with the right `lec`). Lecture PDFs go to the git-ignored `prednasky/` folder and must never be committed.
+`EXAMS` in `questions.js` groups lectures: 1. zápočet = lectures 1–4 (blue), 2. zápočet = lectures 5–8 (teal). The start screen shows only lectures defined in `LECTURES`, grouped by exam; to add a lecture add it to `LECTURES` and append its questions (after the book block, with the right `lec`). Lecture PDFs go to the git-ignored `prednasky/` folder and must never be committed.
 
 ## Template IDs and practice list
 
