@@ -428,6 +428,26 @@ async function restoreName() {
   } catch (e) {}
 }
 
+// upozornenie pri každom otvorení stránky: z čoho bude 2. zápočet
+function showNotice() {
+  const ex = EXAMS.find((e) => e.n === 2);
+  if (!ex) { if (!getName()) askName(true); return; }
+  const lock = (on) => document.querySelectorAll("header.top, main").forEach((n) => { n.inert = on; });
+  const ok = el("button", { class: "primary" }, "Rozumiem");
+  const m = el("div", { class: "modal" }, el("div", { class: "card" },
+    el("h1", {}, "Signálové mikrokontroléry"),
+    el("p", {}, `${ex.name} bude z tematických celkov ${ex.lecs[0]}–${ex.lecs[ex.lecs.length - 1]}:`),
+    el("ul", {}, ex.lecs.filter((l) => LECTURES[l]).map((l) => el("li", {}, `${l}. ${LECTURES[l]}`))),
+    el("div", { class: "row" }, ok)));
+  const close = () => { lock(false); m.remove(); if (!getName()) askName(true); };
+  ok.addEventListener("click", close);
+  m.addEventListener("keydown", (e) => { if (e.key === "Escape" || e.key === "Enter") close(); });
+  m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
+  lock(true);
+  document.body.append(m);
+  ok.focus();
+}
+
 function askName(first) {
   if (document.querySelector(".modal")) return;
   first = first || !getName(); // bez mena sa modál nedá zavrieť
@@ -584,5 +604,5 @@ document.querySelector('#menu [data-v="chyby"]').addEventListener("click", leave
   await restoreName();
   updateWho();
   showStart();
-  if (!getName()) askName(true);
+  showNotice();
 })();

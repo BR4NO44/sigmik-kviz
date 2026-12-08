@@ -371,3 +371,4 @@ main.wrap { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 .qimg-link { display: block; margin: 14px 0; max-width: 640px; }
 .qimg { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .qimg { filter: invert(.9) hue-rotate(180deg); } }
+.modal ul { margin: 0 0 16px; padding-left: 20px; }
