@@ -2234,3 +2234,127 @@ TF(8, "Unipolárne", "Pri unipolárnom riadení mostíka sa na motore objaví na
   "Na motore je len 0 a jedno znamienko napätia: V<sub>DC</sub> v kladnom, −V<sub>DC</sub> v zápornom smere.");
 TF(8, "Snímanie prúdu", "Ak sa regulácia prúdu robí v prerušení od AD prevodníka spúšťaného v TOP aj BOTTOM trojuholníkovej základne, môže sa strieda aktualizovať dvakrát za periódu PWM.", true,
   "Dva spúšťacie momenty za periódu = dve prerušenia od ADC = dve aktualizácie striedy.");
+
+/* =====================================================================
+   VZOROVÝ TEST – otázky v štýle vzorového testu (ADC, ePWM SOC, dead-band, eQEP, SCI)
+   ===================================================================== */
+S(5, "ADC", "Akú úlohu má Sample & Hold (S/H) jednotka v AD prevodníku?", "vzorkovať vstupný signál", ["vyvolať prerušenie", "spustiť PWM", "previesť vstupný signál na napätie", "previesť navzorkovaný signál na reálne číslo"],
+  "S/H obvod navzorkuje (zachytí a podrží) vstupné napätie po dobu prevodu; samotný prevod na číslo robí prevodník.");
+G(5, "ADC", "num", () => {
+  const vh = pick([2.5, 2.8, 3.0, 3.3]);
+  const sat = Math.random() < 0.5;
+  const vin = sat ? round(vh + pick([0.2, 0.3, 0.5]), 1) : round(vh * pick([0.25, 0.5, 0.75]), 3);
+  const r = Math.min(4095, Math.round((4096 * vin) / vh));
+  return {
+    text: `Nech má AD prevodník nastavenú referenciu VREFHI = ${String(vh).replace(".", ",")} V a 12-bitový režim. Aký výsledok vráti AD prevodník, ak je snímané napätie ${String(vin).replace(".", ",")} V?`,
+    answer: r, tol: 1, unit: "", alt: [],
+    expl: sat ? `Vstup ${vin} V ≥ VREFHI = ${vh} V, prevodník je saturovaný → výsledok 4095.` : `ADCRESULT = 4096·${vin}/${vh} ≈ ${r}.`,
+  };
+});
+G(5, "ADC", "select", () => {
+  const n = pick([0, 1, 2, 3, 4, 5, 6, 7]);
+  const ch = pick([0, 1, 2, 3, 4, 5]);
+  const x = pick([1, 2, 3, 4, 5, 6]);
+  const ab = pick(["A", "B"]);
+  const acq = pick([100, 150, 250, 500]);
+  const trig = (ab === "A" ? 5 : 6) + 2 * (x - 1);
+  const code = `{{0}}.ADCSOC${n}CTL.bit.{{1}} = {{2}}; // channel\n{{3}}.ADCSOC${n}CTL.bit.{{4}} = {{5}}; // trigger\n{{6}}.ADCSOC${n}CTL.bit.{{7}} = ${acq - 1}; // aquisition`;
+  const near = (v) => [...new Set([v, v + 1, v - 1, v + 2].filter((t) => t >= 0))].sort((p, q) => p - q).map(String);
+  return {
+    text: `Doplňte nastavenie registrov tak, aby sa blok SOC${n} spustil konverziu kanála B${ch} od udalosti PWM${x} ADCSOC${ab} a použilo sa vzorkovacie okno ${acq} vzoriek. Rešpektujte komentáre v kóde.<pre>${code}</pre>`,
+    blanks: [
+      { opts: ["AdcaRegs", "AdcbRegs", "AdccRegs", "AdcdRegs"], ans: "AdcbRegs" },
+      { opts: ["CHSEL", "TRIGSEL", "ACQPS"], ans: "CHSEL" },
+      { opts: near(ch), ans: String(ch) },
+      { opts: ["AdcaRegs", "AdcbRegs", "AdccRegs", "AdcdRegs"], ans: "AdcbRegs" },
+      { opts: ["CHSEL", "TRIGSEL", "ACQPS"], ans: "TRIGSEL" },
+      { opts: near(trig), ans: String(trig) },
+      { opts: ["AdcaRegs", "AdcbRegs", "AdccRegs", "AdcdRegs"], ans: "AdcbRegs" },
+      { opts: ["CHSEL", "TRIGSEL", "ACQPS"], ans: "ACQPS" },
+    ],
+    expl: `Kanál B${ch} patrí AD prevodníku B (AdcbRegs), CHSEL = ${ch}. TRIGSEL pre ePWM${x} ADCSOC${ab} = ${trig} (ePWM1 SOCA = 5, SOCB = 6, každý ďalší ePWM +2). ACQPS = počet vzoriek − 1 = ${acq - 1}.`,
+  };
+});
+G(5, "ADC", "num", () => {
+  const ab = pick(["A", "B", "C", "D"]);
+  const ch = pick([0, 1, 2, 3, 4, 5, 6]);
+  const n = pick([0, 1, 2, 3, 4, 5, 6, 7]);
+  return {
+    text: `Ak sa v AD prevodníku sníma iba kanál ${ab}${ch}, pričom snímanie je riadené blokom SOC${n}, tak výsledok bude v registri Adc${ab.toLowerCase()}ResultRegs.ADCRESULT… (Doplňte číslo registra.)`,
+    answer: n, tol: 0, unit: "", alt: [],
+    expl: `Výsledok bloku SOCn sa ukladá do ADCRESULTn – číslo registra určuje blok SOC, nie kanál (ADC ${ab}: Adc${ab.toLowerCase()}ResultRegs.ADCRESULT${n}).`,
+  };
+});
+G(4, "Event-trigger", "select", () => {
+  const x = pick([1, 2, 3, 4, 5, 6]);
+  const ab = pick(["A", "B"]);
+  const ev = pick([["rovná nule", "001"], ["rovná perióde (TBPRD)", "010"], ["nulová alebo rovná perióde", "011"]]);
+  const prd = pick([1, 2, 3]);
+  const nth = { 1: "každej", 2: "každej druhej", 3: "každej tretej" }[prd];
+  return {
+    text: `Doplňte chýbajúce hodnoty pre povolenie SOC${ab} pulzu z ePWM${x}, keď je časová základňa ${ev[0]}. SOC pulz nech je vysielaný pri ${nth} takejto udalosti.<pre>EPwm${x}Regs.ETSEL.bit.SOC${ab}SEL = {{0}};\nEPwm${x}Regs.ETPS.bit.SOC${ab}PRD = {{1}};\nEPwm${x}Regs.ETSEL.bit.SOC${ab}EN = {{2}};</pre>`,
+    blanks: [
+      { opts: ["000", "001", "010", "011", "100"], ans: ev[1] },
+      { opts: ["0", "1", "2", "3"], ans: String(prd) },
+      { opts: ["0", "1"], ans: "1" },
+    ],
+    expl: `SOC${ab}SEL: 001 = TBCTR = 0, 010 = TBCTR = TBPRD, 011 = obe. SOC${ab}PRD: 1 = pri každej udalosti, 2 = pri každej druhej, 3 = pri každej tretej. SOC${ab}EN = 1 povoľuje pulz.`,
+  };
+});
+S(6, "Snímače", "Kedy sa inkrementálny snímač polohy otáča v kladnom smere?", "ak za nábežnou hranou stopy A nasleduje nábežná hrana stopy B",
+  ["ak za nábežnou hranou stopy B nasleduje nábežná hrana stopy A", "ak za dobežnou hranou stopy A nasleduje nábežná hrana stopy B", "ak za dobežnou hranou stopy A nasleduje dobežná hrana stopy B", "ak za dobežnou hranou stopy B nasleduje dobežná hrana stopy A"],
+  "Kladný smer: stopa A predbieha stopu B (A→B). Pri zázname A–nábežná, potom B–nábežná je to kladný smer.");
+S(6, "Snímače", "Kedy sa inkrementálny snímač polohy otáča v zápornom smere?", "ak za nábežnou hranou stopy B nasleduje nábežná hrana stopy A",
+  ["ak za nábežnou hranou stopy A nasleduje nábežná hrana stopy B", "ak sú obe stopy súčasne v log. 1", "ak sa objaví nulová značka", "ak sa frekvencia signálu A zdvojnásobí"],
+  "V zápornom smere stopa B predbieha stopu A (B→A).");
+TF(6, "eQEP", "Je pravdivé tvrdenie, že bez nulovej značky nie je možné vyhodnotiť aktuálnu polohu pomocou eQEP?", false,
+  "Relatívnu polohu možno vyhodnotiť aj bez nulovej značky (počítaním hrán od zapnutia). Nulová značka slúži len na určenie referenčnej (absolútnej) polohy.");
+TF(6, "eQEP", "Nulová značka (index) sa používa na nastavenie referenčnej polohy, nie na určenie smeru otáčania.", true,
+  "Smer určuje poradie hrán stôp A a B; index dáva jeden impulz za otáčku ako referenciu.");
+G(6, "eQEP", "num", () => {
+  const ppr = pick([360, 500, 1000, 1024, 2048]);
+  const x = pick([200, 300, 500, 700, 1200]);
+  const deg = (x / (4 * ppr)) * 360;
+  return {
+    text: `Aká je poloha v stupňoch podľa inkrementálneho snímača polohy, ak bolo pri kvadratúrnom vyhodnotení zaznamenaných ${x} inkrementov? Rozlíšenie snímača je ${ppr} PPR. Výsledok zaokrúhlite na 2 desatinné miesta.`,
+    answer: round(deg, 2), tol: 0.02, unit: "°", alt: [],
+    expl: `Kvadratúrny mód: počet hrán na otáčku = 4·PPR = ${4 * ppr}; poloha = 360°·${x}/${4 * ppr} = ${round(deg, 2)}°.`,
+  };
+});
+S(7, "SCI", "Ako sa vyznačuje začiatok rámca pri komunikácii SCI?", "START bitom", ["odoslaním znaku 'A'", "pauzou medzi vysielaním", "nastavením log. 1 na synchronizačnom pine", "začiatkom vysielania hodinového signálu"],
+  "SCI je asynchrónna (bez hodín): rámec začína START bitom (log. 0), nasledujú dátové bity, voliteľná parita a STOP bit(y).");
+S(7, "SCI", "Ako sa vyznačuje koniec rámca pri komunikácii SCI?", "STOP bitom (bitmi)", ["START bitom", "zmenou hodinového signálu", "odoslaním znaku konca riadku", "nastavením bitu TXRDY"],
+  "Rámec končí 1 alebo 2 STOP bitmi (log. 1), potom je linka v kľudovej úrovni.");
+G(7, "SCI", "single", () => {
+  const data = pick([329, 1000, 700, 4660]);
+  const ok = `SCITXBUF.bit.TXDT = Data >> 8; while (!TXRDY); SCITXBUF.bit.TXDT = Data;`;
+  const bad = [
+    `SCITXBUF.bit.TXDT = Data;`,
+    `SCITXBUF.bit.TXDT = Data << 8; while (!TXRDY); SCITXBUF.bit.TXDT = Data;`,
+    `SCITXBUF.bit.TXDT = Data - 256; while (!TXRDY); SCITXBUF.bit.TXDT = Data;`,
+  ];
+  const options = shuffle([ok, ...bad]);
+  return {
+    text: `Akým spôsobom je možné odoslať 16-bitové celé číslo pomocou SCI? Číslo je definované ako: <code>Int16 Data = ${data};</code>`,
+    options,
+    correct: options.indexOf(ok),
+    expl: "Register SCITXBUF má iba 8 bitov dát, preto sa 16-bitové číslo posiela po bajtoch: najprv horný bajt (Data >> 8), po uvoľnení vysielacieho bufra (TXRDY) dolný bajt (zápis do 8-bitového TXDT sa orezá).",
+  };
+});
+G(3, "Dead-band", "select", () => {
+  const sc = pick([
+    { src: "B", inm: "3", pol: "2", om: "3", d: "komplementárne signály s aktívnou vysokou úrovňou (AHC) a oneskorením nábežnej aj dobežnej hrany" },
+    { src: "A", inm: "0", pol: "1", om: "3", d: "komplementárne signály s aktívnou nízkou úrovňou (ALC) a oneskorením oboch hrán" },
+    { src: "A", inm: "0", pol: "2", om: "3", d: "komplementárne signály s aktívnou vysokou úrovňou (AHC) a oneskorením oboch hrán" },
+    { src: "B", inm: "3", pol: "1", om: "3", d: "komplementárne signály s aktívnou nízkou úrovňou (ALC) a oneskorením oboch hrán" },
+  ]);
+  return {
+    text: `Ako je potrebné nastaviť dead-band submodul, aby výstupné signály EPWM1A a EPWM1B tvorili ${sc.d}? Pre tvorbu signálov sa využije len signál EPWM1${sc.src} z modulu AQ. Doplňte:<pre>EPwm1Regs.DBCTL.bit.IN_MODE  = {{0}};\nEPwm1Regs.DBCTL.bit.POLSEL   = {{1}};\nEPwm1Regs.DBCTL.bit.OUT_MODE = {{2}};</pre>`,
+    blanks: [
+      { opts: ["0", "1", "2", "3"], ans: sc.inm },
+      { opts: ["0", "1", "2", "3"], ans: sc.pol },
+      { opts: ["0", "1", "2", "3"], ans: sc.om },
+    ],
+    expl: `IN_MODE: 0 = zdroj pre RED aj FED je EPWMxA, 3 = EPWMxB. POLSEL: 0 = AH, 1 = ALC (invertuje sa A), 2 = AHC (invertuje sa B), 3 = AL. OUT_MODE = 3 → dead-band plne aktívny (RED aj FED).`,
+  };
+});
