@@ -2261,7 +2261,7 @@ G(5, "ADC", "select", () => {
   const code = `{{0}}.ADCSOC${n}CTL.bit.{{1}} = {{2}}; // channel\n{{3}}.ADCSOC${n}CTL.bit.{{4}} = {{5}}; // trigger\n{{6}}.ADCSOC${n}CTL.bit.{{7}} = ${acq - 1}; // aquisition`;
   const near = (v) => [...new Set([v, v + 1, v - 1, v + 2].filter((t) => t >= 0))].sort((p, q) => p - q).map(String);
   return {
-    text: `Doplňte nastavenie registrov tak, aby sa blok SOC${n} spustil konverziu kanála B${ch} od udalosti PWM${x} ADCSOC${ab} a použilo sa vzorkovacie okno ${acq} vzoriek. Rešpektujte komentáre v kóde.<pre>${code}</pre>`,
+    text: `Doplňte nastavenie registrov tak, aby sa blok SOC${n} spustil konverziu kanála B${ch} od udalosti PWM${x} ADCSOC${ab} a použilo sa vzorkovacie okno ${acq} vzoriek. Rešpektujte komentáre v kóde.<pre>${code}</pre>` + IMG("adc_soc_regs", "Popis polí TRIGSEL a CHSEL v registri ADCSOCxCTL"),
     blanks: [
       { opts: ["AdcaRegs", "AdcbRegs", "AdccRegs", "AdcdRegs"], ans: "AdcbRegs" },
       { opts: ["CHSEL", "TRIGSEL", "ACQPS"], ans: "CHSEL" },
@@ -2292,7 +2292,7 @@ G(4, "Event-trigger", "select", () => {
   const prd = pick([1, 2, 3]);
   const nth = { 1: "každej", 2: "každej druhej", 3: "každej tretej" }[prd];
   return {
-    text: `Doplňte chýbajúce hodnoty pre povolenie SOC${ab} pulzu z ePWM${x}, keď je časová základňa ${ev[0]}. SOC pulz nech je vysielaný pri ${nth} takejto udalosti.<pre>EPwm${x}Regs.ETSEL.bit.SOC${ab}SEL = {{0}};\nEPwm${x}Regs.ETPS.bit.SOC${ab}PRD = {{1}};\nEPwm${x}Regs.ETSEL.bit.SOC${ab}EN = {{2}};</pre>`,
+    text: `Doplňte chýbajúce hodnoty pre povolenie SOC${ab} pulzu z ePWM${x}, keď je časová základňa ${ev[0]}. SOC pulz nech je vysielaný pri ${nth} takejto udalosti.<pre>EPwm${x}Regs.ETSEL.bit.SOC${ab}SEL = {{0}};\nEPwm${x}Regs.ETPS.bit.SOC${ab}PRD = {{1}};\nEPwm${x}Regs.ETSEL.bit.SOC${ab}EN = {{2}};</pre>` + IMG("epwm_etsel_reg", "Popis registra ETSEL: polia SOCBEN, SOCBSEL, SOCAEN"),
     blanks: [
       { opts: ["000", "001", "010", "011", "100"], ans: ev[1] },
       { opts: ["0", "1", "2", "3"], ans: String(prd) },
@@ -2349,7 +2349,7 @@ G(3, "Dead-band", "select", () => {
     { src: "B", inm: "3", pol: "1", om: "3", d: "komplementárne signály s aktívnou nízkou úrovňou (ALC) a oneskorením oboch hrán" },
   ]);
   return {
-    text: `Ako je potrebné nastaviť dead-band submodul, aby výstupné signály EPWM1A a EPWM1B tvorili ${sc.d}? Pre tvorbu signálov sa využije len signál EPWM1${sc.src} z modulu AQ. Doplňte:<pre>EPwm1Regs.DBCTL.bit.IN_MODE  = {{0}};\nEPwm1Regs.DBCTL.bit.POLSEL   = {{1}};\nEPwm1Regs.DBCTL.bit.OUT_MODE = {{2}};</pre>`,
+    text: `Ako je potrebné nastaviť dead-band submodul, aby výstupné signály EPWM1A a EPWM1B tvorili ${sc.d}? Pre tvorbu signálov sa využije len signál EPWM1${sc.src} z modulu AQ. Doplňte:<pre>EPwm1Regs.DBCTL.bit.IN_MODE  = {{0}};\nEPwm1Regs.DBCTL.bit.POLSEL   = {{1}};\nEPwm1Regs.DBCTL.bit.OUT_MODE = {{2}};</pre>` + IMG("dbm_dbctl", "Tabuľka klasických módov dead-band a popis polí IN_MODE, POLSEL, OUT_MODE registra DBCTL"),
     blanks: [
       { opts: ["0", "1", "2", "3"], ans: sc.inm },
       { opts: ["0", "1", "2", "3"], ans: sc.pol },
@@ -2358,3 +2358,12 @@ G(3, "Dead-band", "select", () => {
     expl: `IN_MODE: 0 = zdroj pre RED aj FED je EPWMxA, 3 = EPWMxB. POLSEL: 0 = AH, 1 = ALC (invertuje sa A), 2 = AHC (invertuje sa B), 3 = AL. OUT_MODE = 3 → dead-band plne aktívny (RED aj FED).`,
   };
 });
+G(3, "Dead-band", "select", () => ({
+  text: `Ako je potrebné nastaviť dead-band submodul, aby bol priebeh výstupných signálov podľa obrázka? Pre tvorbu signálu sa využije len signál EPWM1B z modulu AQ. Doplňte:<pre>EPwm1Regs.DBCTL.bit.IN_MODE  = {{0}};\nEPwm1Regs.DBCTL.bit.POLSEL   = {{1}};\nEPwm1Regs.DBCTL.bit.OUT_MODE = {{2}};</pre>` + IMG("dbm_priebeh", "Priebeh TBCTR s CMPB (Event 1, Event 2) a výstupné signály EPWM1A a EPWM1B") + IMG("dbm_dbctl", "Tabuľka klasických módov dead-band a popis polí IN_MODE, POLSEL, OUT_MODE registra DBCTL"),
+  blanks: [
+    { opts: ["0", "1", "2", "3"], ans: "3" },
+    { opts: ["0", "1", "2", "3"], ans: "2" },
+    { opts: ["0", "1", "2", "3"], ans: "3" },
+  ],
+  expl: "Zdroj je len EPWM1B → IN_MODE = 3 (EPWMxB pre RED aj FED). Výstupy sú komplementárne s oneskorením oboch hrán, aktívne vo vysokej úrovni (AHC) → POLSEL = 2 (invertuje sa B), OUT_MODE = 3 (RED aj FED aktívne).",
+}));
